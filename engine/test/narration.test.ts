@@ -201,6 +201,40 @@ describe("narration: failures and refusals", () => {
     expect(r.findings.map((f) => f.rule)).toEqual(["narration.consent_missing"]);
   });
 
+  it("makes no take and raises nothing for a voiceless speaker's line (M8.4a)", async () => {
+    const { store } = await narrationProject();
+    await apply(store, [
+      {
+        op: "insert",
+        entity: "demo",
+        path: "/cast",
+        value: {
+          id: "jensen",
+          role: "character",
+          display_name: "Jensen",
+          voice: { description: { language: "en" }, lexicon: {}, bindings: {} },
+          performance: { baseline: "keynote" },
+          on_screen: true,
+          voiced: false,
+        },
+      },
+      {
+        op: "insert",
+        entity: "script",
+        path: "/beats",
+        value: {
+          id: "b02",
+          summary: "J",
+          lines: [{ id: "b02.l01", text: "Huge speedup.", speaker: "jensen" }],
+        },
+      },
+    ]);
+    const result = await narrate(store, { ...(await plugins()), env: {} });
+    expect(result.made.map((m) => m.line)).not.toContain("b02.l01");
+    expect(result.made).toHaveLength(LINES.length);
+    expect(result.findings).toEqual([]);
+  });
+
   it("names an unknown line and a missing provider", async () => {
     const { store } = await narrationProject();
     await expect(
