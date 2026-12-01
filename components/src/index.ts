@@ -1,5 +1,6 @@
 export { breakCaption, displayCues } from "./caption_track/lines.js";
 export { catalogDir } from "./catalog-dir.js";
+export { dialogueIssue, wrapText } from "./dialogue_box/layout.js";
 export type { Alignment, Box, LayerSpec, MotionEntry, MountSpec, Rational } from "./host/spec.js";
 export { bundleRuntime } from "./node/bundle.js";
 export {

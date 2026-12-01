@@ -2,7 +2,13 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type DeliveryProfile, loadCatalog, loadExamples, loadPack } from "@cinewright/core";
+import {
+  type DeliveryProfile,
+  loadCatalog,
+  loadExamples,
+  loadPack,
+  resolvePackTokens,
+} from "@cinewright/core";
 import { describe, expect, it } from "vitest";
 import { catalogDir } from "../src/index.js";
 
@@ -14,10 +20,16 @@ const profile = (name: string): DeliveryProfile =>
   JSON.parse(readFileSync(join(REPO, "core/test/fixtures/profiles", `${name}.json`), "utf8"));
 
 describe("buildSpecimen", () => {
-  const pack = loadPack("neutral", [join(REPO, "packs")]);
+  const neutral = loadPack("neutral", [join(REPO, "packs")]);
+  const pixel = loadPack("pixel", [join(REPO, "packs")]);
   const catalog = loadCatalog(catalogDir);
+  const defined = resolvePackTokens(neutral, "landscape");
 
   for (const component of catalog.ids()) {
+    // A component for voiceless pixel casts reads tokens only the pixel pack defines (M8.4d).
+    const pack = (catalog.get(component)?.tokens ?? []).every((path) => path in defined)
+      ? neutral
+      : pixel;
     const examples = loadExamples(join(catalogDir, component)).map((example) => ({
       component,
       example,

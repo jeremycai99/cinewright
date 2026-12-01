@@ -4,6 +4,7 @@ import { basename, extname, join } from "node:path";
 import {
   bundleRuntime,
   compositionHtml,
+  dialogueIssue,
   type LayerSpec,
   layerSeed,
   type MountSpec,
@@ -21,6 +22,7 @@ import {
   regionBox,
   resolveEntity,
   type Segment,
+  scriptLines,
   segmentsOf,
   sha256Bytes,
   shotsInOrder,
@@ -327,7 +329,13 @@ export async function planShot(options: PlanOptions): Promise<Plan> {
       issues.push({ entity: id, pointer: "/component", rule: "compile.unknown_component" });
       continue;
     }
-    const props = (unwrap(layer.props ?? {}) ?? {}) as Record<string, unknown>;
+    let props = (unwrap(layer.props ?? {}) ?? {}) as Record<string, unknown>;
+    // A layer that names a script line (a dialogue box, M8.4d) is given the line's text.
+    const lineId = typeof props.line === "string" ? props.line : undefined;
+    const line = lineId ? scriptLines(ir).find((l) => l.id === lineId) : undefined;
+    if (lineId && !line)
+      issues.push({ entity: id, pointer: "/props/line", rule: "compile.unknown_line" });
+    if (line) props = { ...props, line_text: String(line.text?.value ?? "") };
     for (const name of (entryOf.props.required as string[] | undefined) ?? []) {
       if (!(name in props))
         issues.push({ entity: id, pointer: `/props/${name}`, rule: "compile.missing_prop" });
@@ -364,6 +372,21 @@ export async function planShot(options: PlanOptions): Promise<Plan> {
     };
     const style = attempt(issues, id, () => resolveEntity(ir, id, deliverableId, pack.tokens));
     if (!times || !style) continue;
+    if (line && typeof style.tokens["dialogue.box.max_words"]?.value === "number") {
+      const limit = (path: string) => Number(style.tokens[path]?.value);
+      const problem = dialogueIssue(String(props.line_text), {
+        maxWords: limit("dialogue.box.max_words"),
+        maxLines: limit("dialogue.box.max_lines"),
+        charsPerLine: limit("dialogue.box.chars_per_line"),
+      });
+      if (problem)
+        issues.push({
+          entity: line.id,
+          pointer: "/text",
+          rule: "dialogue.too_long",
+          message: `line ${line.id} does not fit its dialogue box: ${problem}`,
+        });
+    }
     const emitted = attempt(issues, id, () =>
       tokenEmit(style.tokens as Record<string, ResolvedToken>, profile),
     );

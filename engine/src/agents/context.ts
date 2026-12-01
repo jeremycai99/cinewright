@@ -5,6 +5,7 @@ import {
   type HashString,
   type InlinedIr,
   type Pack,
+  resolvePackTokens,
   sha256Hash,
 } from "@cinewright/core";
 import { entities, inScope, splitPattern } from "../reconcile/requirements.js";
@@ -113,7 +114,7 @@ export function buildContextPack(
       );
     else if (read === "catalog")
       text = JSON.stringify(
-        (extras.catalog?.ids() ?? []).map((id) => {
+        offered(extras).map((id) => {
           const c = extras.catalog?.get(id);
           return {
             id,
@@ -211,4 +212,19 @@ export function envelopeSchema(role: RoleDefinition): Record<string, unknown> {
 /** The pack's sections as one user message. */
 export function packText(pack: ContextPack): string {
   return pack.sections.map((s) => `## ${s.id}\n${s.text}`).join("\n\n");
+}
+
+/**
+ * The components a role may use (M8.4d): those whose every token the project's pack defines.
+ * A component for one kind of pack (the dialogue box, which reads the pixel pack's
+ * dialogue.box tokens) is not offered under a pack that cannot style it.
+ */
+function offered(extras: ContextExtras): string[] {
+  const catalog = extras.catalog;
+  if (!catalog) return [];
+  const aspect = extras.pack.manifest.aspect_classes[0] as string;
+  const defined = resolvePackTokens(extras.pack, aspect);
+  return catalog
+    .ids()
+    .filter((id) => (catalog.get(id)?.tokens ?? []).every((path) => path in defined));
 }
