@@ -1,0 +1,75 @@
+{
+  "id": "presentation",
+  "version": "1",
+  "description": "A storyboarded presentation with voiceless characters (M8.4h): `cinewright storyboard apply` writes the sequences, scenes, shots, layers and empty lines; the Writer fills the lines; the script gate reviews them; then timing, render, music, mix, assembly and critique.",
+  "phases": [
+    {
+      "id": "P2",
+      "kind": "agent",
+      "role": "writer",
+      "per": "project",
+      "requires": ["line.text"],
+      "reads": ["project.brief", "project.cast", "script.beats", "line.direction"],
+      "paid": true,
+      "needs": []
+    },
+    {
+      "id": "G1",
+      "kind": "gate",
+      "gate": "script",
+      "locks": ["script.beats", "beat.lines", "line.text"],
+      "needs": ["P2"],
+      "owner": "writer"
+    },
+    {
+      "id": "P6m",
+      "kind": "jobs",
+      "steps": ["compose"],
+      "needs": ["G1"]
+    },
+    {
+      "id": "P6t",
+      "kind": "jobs",
+      "steps": ["timing"],
+      "needs": ["G1"]
+    },
+    {
+      "id": "P7",
+      "kind": "jobs",
+      "steps": ["render"],
+      "needs": ["P6t"]
+    },
+    {
+      "id": "P8",
+      "kind": "jobs",
+      "steps": ["segment"],
+      "needs": ["P7"]
+    },
+    {
+      "id": "P9",
+      "kind": "jobs",
+      "steps": ["mix", "captions"],
+      "needs": ["P8", "P6m"]
+    },
+    {
+      "id": "P12",
+      "kind": "jobs",
+      "steps": ["assemble"],
+      "needs": ["P9"]
+    },
+    {
+      "id": "P10",
+      "kind": "jobs",
+      "steps": ["critique"],
+      "needs": ["P12"]
+    },
+    {
+      "id": "G3",
+      "kind": "gate",
+      "gate": "final",
+      "locks": ["*"],
+      "needs": ["P10"],
+      "owner": "writer"
+    }
+  ]
+}

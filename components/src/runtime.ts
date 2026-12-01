@@ -6,6 +6,7 @@ import { endCard } from "./end_card/index.js";
 import { mount, register } from "./host/mount.js";
 import { kineticTitle } from "./kinetic_title/index.js";
 import { lowerThird } from "./lower_third/index.js";
+import { pixelLabel } from "./pixel_label/index.js";
 import { pixelScene } from "./pixel_scene/index.js";
 import { plate } from "./plate/index.js";
 import { quoteCard } from "./quote_card/index.js";
@@ -22,6 +23,7 @@ register("quote_card", quoteCard);
 register("dialogue_box", dialogueBox);
 register("sprite", sprite);
 register("pixel_scene", pixelScene);
+register("pixel_label", pixelLabel);
 register("plate", plate);
 
 declare global {
