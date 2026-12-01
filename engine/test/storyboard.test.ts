@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { initProject, isVoiced, loadPack, Store, sha256Bytes } from "@cinewright/core";
 import { afterEach, describe, expect, it } from "vitest";
-import { type Storyboard, storyboard } from "../src/jobs/storyboard.js";
+import { type Storyboard, type StoryShot, storyboard } from "../src/jobs/storyboard.js";
 import { loadTemplate } from "../src/reconcile/data.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -139,6 +139,35 @@ const layersOf = (store: Store, shot: string) =>
     .flatMap((q) => q.scenes.value)
     .flatMap((s) => s.shots.value)
     .find((s) => s.id === shot)?.layers.value ?? [];
+
+describe("shot signs (M8.4l)", () => {
+  it("draws a shot's sign as two top-centre labels: what the place is, then HOW", async () => {
+    const store = await project();
+    const board = structuredClone(BOARD);
+    (board.shots[1] as StoryShot).sign = {
+      what: "VALIDATION: INDEPENDENT HOST CHECKS",
+      how: "HOW: FIXED-WORK CHECKS > METRICS TO THE LOOP",
+    };
+    const r = await storyboard(store, board);
+    expect(r.findings).toEqual([]);
+    const labels = layersOf(store, "weigh.v").filter((l) => l.id.startsWith("weigh.v.sign"));
+    expect(
+      labels.map((l) => [l.props.text?.value, l.props.at?.value, l.props.anchor?.value]),
+    ).toEqual([
+      ["VALIDATION: INDEPENDENT HOST CHECKS", { x: 240, y: 4 }, "center"],
+      ["HOW: FIXED-WORK CHECKS > METRICS TO THE LOOP", { x: 240, y: 18 }, "center"],
+    ]);
+  });
+
+  it("refuses a sign too wide to sit between the PARODY tag and the clock", async () => {
+    const store = await project();
+    const board = structuredClone(BOARD);
+    (board.shots[1] as StoryShot).sign = { what: "X".repeat(41) };
+    const r = await storyboard(store, board);
+    expect(r.status).not.toBe("applied");
+    expect(r.findings.map((f) => f.rule)).toContain("storyboard.invalid");
+  });
+});
 
 describe("storyboard apply (M8.4h)", () => {
   it("turns two sections and three shots into sequences, scenes, layers and open voiceless lines", async () => {

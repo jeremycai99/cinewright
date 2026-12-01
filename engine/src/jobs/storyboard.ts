@@ -27,6 +27,8 @@ export interface StoryShot {
   weather?: string;
   sfx?: string[];
   clock: string;
+  /** What the place is (a diagram component), then how it works (M8.4l). */
+  sign?: { what: string; how?: string };
   end_card?: boolean;
 }
 
@@ -221,6 +223,22 @@ export async function storyboard(store: Store, doc: Storyboard): Promise<Storybo
         props: { text: s.clock, at: { x: 476, y: 4 }, anchor: "right" },
         layout: REGION,
       },
+      ...(s.sign
+        ? [
+            { text: s.sign.what, y: 4, accent: true },
+            ...(s.sign.how ? [{ text: s.sign.how, y: 18, accent: false }] : []),
+          ].map((l, n) => ({
+            id: `${v}.sign${n + 1}`,
+            component: "pixel_label",
+            props: {
+              text: l.text,
+              at: { x: 240, y: l.y },
+              anchor: "center",
+              ...(l.accent ? { accent: true } : {}),
+            },
+            layout: REGION,
+          }))
+        : []),
       ...(s.end_card || index === 0
         ? [
             {

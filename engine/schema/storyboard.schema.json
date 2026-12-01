@@ -108,6 +108,16 @@
           },
           "sfx": { "type": "array", "items": { "$ref": "#/$defs/asset" } },
           "clock": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "sign": {
+            "description": "Two top-centre lines: what the place is (between the PARODY tag and the clock), then how it works.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["what"],
+            "properties": {
+              "what": { "type": "string", "minLength": 1, "maxLength": 40 },
+              "how": { "type": "string", "minLength": 1, "maxLength": 72 }
+            }
+          },
           "end_card": { "type": "boolean" }
         }
       }
