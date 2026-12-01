@@ -1,0 +1,26 @@
+[
+  {
+    "name": "walk",
+    "template": "full",
+    "region": "main",
+    "duration_ms": 3000,
+    "props": {
+      "asset": "world_summer",
+      "path": [{ "x": 900, "y": 700 }, { "x": 1040, "y": 700 }, { "x": 1040, "y": 760 }],
+      "walker": { "sheet": "farmer_sheet" },
+      "asset_size": { "w": 2880, "h": 1620 }
+    }
+  },
+  {
+    "name": "interior",
+    "template": "full",
+    "region": "main",
+    "duration_ms": 2000,
+    "props": {
+      "asset": "library_sun",
+      "view": { "x": 240, "y": 135 },
+      "fade": "in",
+      "asset_size": { "w": 480, "h": 270 }
+    }
+  }
+]
