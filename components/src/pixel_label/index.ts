@@ -1,5 +1,6 @@
 import type { Build } from "../host/context.js";
 import { pixelText } from "../pixelfont/draw.js";
+import { fullFrame } from "../pixelfont/frame.js";
 import { textWidth } from "../pixelfont/glyphs.js";
 
 /**
@@ -8,6 +9,7 @@ import { textWidth } from "../pixelfont/glyphs.js";
  */
 export const pixelLabel: Build = (ctx) => {
   const { root, tokens, props } = ctx;
+  const stage = fullFrame(root);
   const scale = tokens.number("pixel.scale");
   const text = String(props.text ?? "").toUpperCase();
   const at = props.at as { x: number; y: number };
@@ -42,7 +44,7 @@ export const pixelLabel: Build = (ctx) => {
   readable.style.fontSize = `${7 * scale}px`;
   readable.style.left = `${3 * scale}px`;
   box.append(readable);
-  root.append(box);
+  stage.append(box);
   const { enterMs, endMs } = ctx.timing;
   root.style.visibility = "hidden";
   const hold = root.animate([{ visibility: "visible" }, { visibility: "visible" }], {
