@@ -1,0 +1,29 @@
+[
+  {
+    "name": "wow",
+    "template": "full",
+    "region": "main",
+    "duration_ms": 4000,
+    "props": {
+      "speaker": "Jensen",
+      "portrait": "jensen_portrait",
+      "expression": "wow",
+      "line": "b01.l01",
+      "line_text": "Huge speedup incoming. The scale will love it!"
+    }
+  },
+  {
+    "name": "shock",
+    "template": "full",
+    "region": "main",
+    "duration_ms": 3000,
+    "props": {
+      "speaker": "Sundar",
+      "portrait": "sundar_portrait",
+      "expression": "shock",
+      "line": "b02.l01",
+      "line_text": "The paper crumbled. Plan B!",
+      "typing": false
+    }
+  }
+]

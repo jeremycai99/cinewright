@@ -239,3 +239,50 @@ describe("compileShot (M3.1b)", () => {
     }
   });
 });
+
+describe("dialogue lines (M8.4d)", () => {
+  const box = (text: string) => [
+    { op: "set", entity: "b01.l01", path: "/text", value: text },
+    {
+      op: "insert",
+      entity: "s03.sh01",
+      path: "/layers",
+      value: {
+        id: "s03.sh01.box",
+        component: "dialogue_box",
+        props: {
+          speaker: "Jensen",
+          portrait: "jensen_portrait",
+          expression: "wow",
+          line: "b01.l01",
+        },
+        layout: { landscape: { region: "body" }, portrait: { region: "body" } },
+      },
+    },
+  ];
+
+  it("gives a layer that names a line its text as line_text", async () => {
+    const { spec } = await compile("web_landscape", {
+      packId: "pixel",
+      extraOps: box("Huge speedup incoming. The scale will love it!"),
+    }).catch((e) => ({ spec: { layers: [], error: e } }) as never);
+    const layer = (
+      spec as { layers: { id: string; props: Record<string, unknown> }[] }
+    ).layers.find((l) => l.id === "s03.sh01.box");
+    expect(layer?.props.line_text).toBe("Huge speedup incoming. The scale will love it!");
+  });
+
+  it("refuses a dialogue line over 12 words with dialogue.too_long (Review Focus 1)", async () => {
+    const thirteen = "one two three four five six seven eight nine ten eleven twelve thirteen";
+    const errors = await compile("web_landscape", {
+      packId: "pixel",
+      extraOps: box(thirteen),
+    }).then(
+      () => [],
+      (e) => compileError(e),
+    );
+    expect(errors).toContainEqual(
+      expect.objectContaining({ entity: "b01.l01", rule: "dialogue.too_long" }),
+    );
+  });
+});
