@@ -117,7 +117,7 @@ export function storyboardFindings(ir: InlinedIr, doc: Storyboard): Finding[] {
         ),
       );
     needAsset(s.place, `shot ${s.id}`);
-    for (const a of s.sfx ?? []) needAsset(a, `shot ${s.id}`);
+    // Sound effects are names the sound library resolves at compose, not project assets.
     if (s.walker) needCast(s.walker, `shot ${s.id}`);
     for (const o of s.on_screen ?? []) needCast(o.cast, `shot ${s.id}`);
     for (const l of s.lines ?? []) needCast(l.speaker, `shot ${s.id}`);
@@ -288,7 +288,12 @@ export async function storyboard(store: Store, doc: Storyboard): Promise<Storybo
       op: "insert",
       entity: ir.id,
       path: "/sequences",
-      value: { id: section.id, title: section.title, scenes },
+      value: {
+        id: section.id,
+        title: section.title,
+        ...(section.season ? { mood: [section.season] } : {}),
+        scenes,
+      },
     });
   }
   const r = await store.apply({

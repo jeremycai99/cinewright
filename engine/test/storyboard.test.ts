@@ -148,6 +148,8 @@ describe("storyboard apply (M8.4h)", () => {
     expect(r.status).toBe("applied");
     const ir = store.ir();
     expect((ir.sequences.value ?? []).map((q) => q.id)).toEqual(["intro", "tour"]);
+    // A section's season becomes its sequence's mood, so the music library can match it.
+    expect((ir.sequences.value ?? [])[0]?.mood.value).toEqual(["spring"]);
     const layers = layersOf(store, "weigh.v");
     const kinds = layers.map((l) => l.component.value);
     expect(kinds.filter((k) => k === "pixel_scene")).toHaveLength(1);
@@ -181,6 +183,8 @@ describe("storyboard apply (M8.4h)", () => {
           ...(BOARD.shots[1] as Storyboard["shots"][number]),
           place: "world_winter",
           walker: "tim",
+          // A sound effect is looked up in the sound library at compose, so it is not checked here.
+          sfx: ["thunder"],
         },
       ],
     };
@@ -192,6 +196,7 @@ describe("storyboard apply (M8.4h)", () => {
     expect(r.findings).toContainEqual(
       expect.objectContaining({ rule: "storyboard.unknown_cast", entity: "tim" }),
     );
+    expect(r.findings.map((f) => f.entity)).not.toContain("thunder");
     expect(store.revision()).toBe(before);
   });
 
