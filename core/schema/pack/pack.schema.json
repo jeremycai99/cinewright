@@ -55,6 +55,10 @@
         "$ref": "#/$defs/font"
       }
     },
+    "listed": {
+      "description": "False keeps a special-purpose pack (the pixel pack, for voiceless casts) out of the packs the Producer may choose (M8.4c); a project can still name it at init. Absent means listed.",
+      "type": "boolean"
+    },
     "retired_rules": {
       "type": "array",
       "uniqueItems": true,
