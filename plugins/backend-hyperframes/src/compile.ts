@@ -9,6 +9,7 @@ import {
   layerSeed,
   type MountSpec,
   pathIssue,
+  unsupportedChars,
   writeComposition,
 } from "@cinewright/components";
 import {
@@ -388,6 +389,21 @@ export async function planShot(options: PlanOptions): Promise<Plan> {
           message: `line ${line.id} does not fit its dialogue box: ${problem}`,
         });
     }
+    // The pixel font draws a character it has no glyph for as "?" (M8.4k): refuse it instead.
+    const drawn =
+      component === "pixel_label" && typeof props.text === "string"
+        ? { text: props.text, entity: id, pointer: "/props/text" }
+        : line && component === "dialogue_box"
+          ? { text: String(props.line_text), entity: line.id, pointer: "/text" }
+          : undefined;
+    const missing = drawn ? unsupportedChars(drawn.text) : [];
+    if (drawn && missing.length > 0)
+      issues.push({
+        entity: drawn.entity,
+        pointer: drawn.pointer,
+        rule: "pixel.unsupported_char",
+        message: `${drawn.entity}: the pixel font cannot draw ${missing.map((c) => JSON.stringify(c)).join(", ")}`,
+      });
     const emitted = attempt(issues, id, () =>
       tokenEmit(style.tokens as Record<string, ResolvedToken>, profile),
     );
@@ -410,7 +426,14 @@ export async function planShot(options: PlanOptions): Promise<Plan> {
         });
     // A pixel scene (M8.4f) needs its image's size, and its path must stay inside the image.
     if (component === "pixel_scene" && typeof props.asset === "string" && assets[props.asset]) {
-      const size = pngSize(readFileSync(assets[props.asset] as string));
+      const size = imageSize(readFileSync(assets[props.asset] as string));
+      if (!size)
+        issues.push({
+          entity: id,
+          pointer: "/props/asset",
+          rule: "pixel_scene.unknown_size",
+          message: `layer ${id}: cannot read the size of image ${props.asset} (use a PNG or a JPEG)`,
+        });
       if (size) {
         props = { ...props, asset_size: size };
         const problem = pathIssue(
@@ -574,9 +597,29 @@ export async function compileShot(options: CompileOptions): Promise<Compiled> {
   };
 }
 
-/** A PNG's width and height from its header, or undefined for anything else. */
-function pngSize(bytes: Buffer): { w: number; h: number } | undefined {
+/** A PNG's or JPEG's width and height from its header, or undefined for anything else. */
+function imageSize(bytes: Buffer): { w: number; h: number } | undefined {
   const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  if (bytes.length < 24 || !bytes.subarray(0, 8).equals(PNG)) return undefined;
-  return { w: bytes.readUInt32BE(16), h: bytes.readUInt32BE(20) };
+  if (bytes.length >= 24 && bytes.subarray(0, 8).equals(PNG))
+    return { w: bytes.readUInt32BE(16), h: bytes.readUInt32BE(20) };
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return undefined;
+  // JPEG: walk the marker segments to the first start-of-frame (SOF0-SOF15, not DHT/JPG/DAC).
+  let at = 2;
+  while (at + 4 <= bytes.length) {
+    if (bytes[at] !== 0xff) return undefined;
+    const marker = bytes[at + 1] as number;
+    if (marker === 0xff) {
+      at += 1;
+      continue;
+    }
+    const length = bytes.readUInt16BE(at + 2);
+    const sof = marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
+    if (sof) {
+      if (at + 9 > bytes.length) return undefined;
+      const size = { w: bytes.readUInt16BE(at + 7), h: bytes.readUInt16BE(at + 5) };
+      return size.w > 0 && size.h > 0 ? size : undefined;
+    }
+    at += 2 + length;
+  }
+  return undefined;
 }
