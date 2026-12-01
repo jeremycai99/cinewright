@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SpriteProps",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sheet", "animation", "at"],
+  "properties": {
+    "sheet": {
+      "description": "An image asset: 16x32 frames, rows idle, talk, gesture, walk_down, walk_up, walk_left, walk_right, two frames each.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$"
+    },
+    "animation": {
+      "enum": ["idle", "talk", "gesture", "walk_down", "walk_up", "walk_left", "walk_right"]
+    },
+    "at": {
+      "description": "Where the feet stand, in art pixels (480x270 grid).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 480 },
+        "y": { "type": "number", "minimum": 0, "maximum": 270 }
+      }
+    },
+    "emote": {
+      "enum": ["exclaim", "question", "heart"]
+    }
+  }
+}

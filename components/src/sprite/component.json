@@ -1,0 +1,16 @@
+{
+  "id": "sprite",
+  "version": "1.0.0",
+  "name": "Pixel character",
+  "runtime": "waapi",
+  "catalog": {
+    "summary": "A pixel character from a 16x32 sprite sheet: idle, talking, a gesture or walking, with an optional emote bubble.",
+    "use_when": "A character stands or acts in a pixel-art scene (the pixel pack).",
+    "avoid_when": "A character walking between places (the walker of pixel_scene) or narrated videos."
+  },
+  "tokens": ["dialogue.box.edge", "dialogue.box.text", "pixel.frame", "pixel.scale"],
+  "templates": {
+    "full": ["main"],
+    "title_body": ["body"]
+  }
+}
