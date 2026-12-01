@@ -14,6 +14,10 @@ export interface PackManifest {
    */
   aspect_classes: ["landscape" | "portrait" | "square", ...("landscape" | "portrait" | "square")[]];
   fonts: PackFont[];
+  /**
+   * False keeps a special-purpose pack (the pixel pack, for voiceless casts) out of the packs the Producer may choose (M8.4c); a project can still name it at init. Absent means listed.
+   */
+  listed?: boolean;
   retired_rules: string[];
   /**
    * Reserved: pack composition comes after v0.1. A pack that sets it is rejected (pack.extends_reserved).

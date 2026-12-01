@@ -14,7 +14,10 @@ import { cassetteOptions, withCassettes } from "./cassette.js";
 import { agentExecutor, llmCall } from "./executor.js";
 import { ROLE_SUGGEST, ROLE_TO_PATCH, roleChecks, roleOutputs } from "./roles/index.js";
 
-/** Every pack in the search path, first folder first, with its description (the Producer reads it). */
+/**
+ * Every pack in the search path, first folder first, with its description (the Producer reads it).
+ * A pack marked `listed: false` (special-purpose, like the pixel pack) is left out (M8.4c).
+ */
 export function installedPacks(dirs: readonly string[]): { id: string; description: string }[] {
   const out = new Map<string, string>();
   for (const dir of dirs) {
@@ -25,7 +28,9 @@ export function installedPacks(dirs: readonly string[]): { id: string; descripti
       const manifest = JSON.parse(readFileSync(file, "utf8")) as {
         id?: string;
         description?: string;
+        listed?: boolean;
       };
+      if (manifest.listed === false) continue;
       out.set(manifest.id ?? name, manifest.description ?? "");
     }
   }

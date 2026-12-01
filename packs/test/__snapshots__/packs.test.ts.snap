@@ -29,6 +29,27 @@ exports[`first-party packs > neutral > keeps its rule ids (a removed id moves to
 }
 `;
 
+exports[`first-party packs > pixel > keeps its rule ids (a removed id moves to retired_rules) 1`] = `
+{
+  "live": [
+    "color.box_contrast",
+    "color.warm_ramps",
+    "density.one_speaker",
+    "density.read_time",
+    "layout.art_grid",
+    "layout.box_bottom",
+    "motion.frame_swaps",
+    "motion.walk_not_zoom",
+    "sound.blips",
+    "sound.no_voices",
+    "transition.door_fade",
+    "type.pixel_font",
+    "type.short_boxes",
+  ],
+  "retired": [],
+}
+`;
+
 exports[`first-party packs > playful > keeps its rule ids (a removed id moves to retired_rules) 1`] = `
 {
   "live": [
