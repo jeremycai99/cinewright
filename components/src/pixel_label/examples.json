@@ -1,0 +1,16 @@
+[
+  {
+    "name": "tag",
+    "template": "full",
+    "region": "main",
+    "duration_ms": 2000,
+    "props": { "text": "PARODY", "at": { "x": 4, "y": 4 }, "accent": true }
+  },
+  {
+    "name": "clock",
+    "template": "full",
+    "region": "main",
+    "duration_ms": 2000,
+    "props": { "text": "SPRING 1  6:10 AM", "at": { "x": 476, "y": 4 }, "anchor": "right" }
+  }
+]

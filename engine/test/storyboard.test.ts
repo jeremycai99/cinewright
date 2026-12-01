@@ -1,0 +1,205 @@
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { initProject, isVoiced, loadPack, Store, sha256Bytes } from "@cinewright/core";
+import { afterEach, describe, expect, it } from "vitest";
+import { type Storyboard, storyboard } from "../src/jobs/storyboard.js";
+import { loadTemplate } from "../src/reconcile/data.js";
+
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const OPTIONS = { sessionId: "t", now: () => "2026-12-01T00:00:00Z" };
+const dirs: string[] = [];
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+const ASSETS = [
+  "world_summer",
+  "library_sun",
+  "farmer_sheet",
+  "farmer_portrait",
+  "jensen_sheet",
+  "jensen_portrait",
+  "jingle",
+];
+
+async function project(): Promise<Store> {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "cw-storyboard-")));
+  dirs.push(dir);
+  await initProject(
+    join(dir, "p"),
+    {
+      id: "cpu_farm",
+      deliverables: [
+        { id: "web", profilePath: join(ROOT, "registry/profiles/landscape_web.json") },
+      ],
+      pack: loadPack("pixel", [join(ROOT, "packs")]),
+      budget: 5,
+    },
+    OPTIONS,
+  );
+  const store = await Store.open(join(dir, "p"), OPTIONS);
+  const r = await store.apply({
+    base_revision: store.revision(),
+    author: { kind: "user" },
+    mode: "apply",
+    reason: "assets",
+    ops: ASSETS.map((id) => ({
+      op: "insert",
+      entity: "cpu_farm",
+      path: "/assets",
+      value: {
+        id,
+        hash: sha256Bytes(Buffer.from(id)),
+        media_type: id === "jingle" ? "audio/wav" : "image/png",
+        bytes: id.length,
+        role: id === "jingle" ? "sfx" : "image",
+        provenance: { provider: "user" },
+        license: { terms: "own work", commercial_use: true },
+      },
+    })),
+  } as never);
+  if (r.status !== "applied") throw new Error(JSON.stringify(r));
+  return store;
+}
+
+const BOARD: Storyboard = {
+  parody_label: "Parody. Not affiliated with or endorsed by anyone shown.",
+  cast: [
+    { id: "farmer", name: "Farmer", sheet: "farmer_sheet", portrait: "farmer_portrait" },
+    { id: "jensen", name: "Jensen", sheet: "jensen_sheet", portrait: "jensen_portrait" },
+  ],
+  sections: [
+    { id: "intro", title: "User and task", season: "spring" },
+    { id: "tour", title: "Architecture", season: "summer" },
+  ],
+  shots: [
+    {
+      id: "dawn",
+      section: "intro",
+      place: "world_summer",
+      seconds: 4,
+      view: { x: 300, y: 400 },
+      clock: "SPRING 1  6:10 AM",
+      sfx: ["jingle"],
+    },
+    {
+      id: "weigh",
+      section: "tour",
+      place: "world_summer",
+      path: [
+        { x: 1000, y: 800 },
+        { x: 1100, y: 800 },
+      ],
+      walker: "farmer",
+      on_screen: [
+        { cast: "jensen", at: { x: 236, y: 170 }, animation: "gesture", emote: "exclaim" },
+      ],
+      lines: [{ speaker: "jensen", expression: "wow", intent: "Promises a huge speedup" }],
+      clock: "SUMMER 3  2:00 PM",
+    },
+    {
+      id: "library",
+      section: "tour",
+      place: "library_sun",
+      view: { x: 240, y: 135 },
+      fade: "in",
+      clock: "SUMMER 3  3:00 PM",
+      end_card: true,
+    },
+  ],
+};
+
+const layersOf = (store: Store, shot: string) =>
+  (
+    store.ir() as never as {
+      sequences: {
+        value: {
+          scenes: {
+            value: {
+              shots: {
+                value: {
+                  id: string;
+                  layers: {
+                    value: {
+                      id: string;
+                      component: { value: string };
+                      props: Record<string, { value: unknown }>;
+                    }[];
+                  };
+                }[];
+              };
+            }[];
+          };
+        }[];
+      };
+    }
+  ).sequences.value
+    .flatMap((q) => q.scenes.value)
+    .flatMap((s) => s.shots.value)
+    .find((s) => s.id === shot)?.layers.value ?? [];
+
+describe("storyboard apply (M8.4h)", () => {
+  it("turns two sections and three shots into sequences, scenes, layers and open voiceless lines", async () => {
+    const store = await project();
+    const r = await storyboard(store, BOARD);
+    expect(r.findings).toEqual([]);
+    expect(r.status).toBe("applied");
+    const ir = store.ir();
+    expect((ir.sequences.value ?? []).map((q) => q.id)).toEqual(["intro", "tour"]);
+    const layers = layersOf(store, "weigh.v");
+    const kinds = layers.map((l) => l.component.value);
+    expect(kinds.filter((k) => k === "pixel_scene")).toHaveLength(1);
+    expect(kinds.filter((k) => k === "sprite")).toHaveLength(1);
+    expect(kinds.filter((k) => k === "dialogue_box")).toHaveLength(1);
+    expect(kinds.filter((k) => k === "pixel_label").length).toBeGreaterThanOrEqual(2);
+    const box = layers.find((l) => l.component.value === "dialogue_box");
+    const lineId = box?.props.line?.value as string;
+    const line = (ir.script.beats.value ?? [])
+      .flatMap((b) => b.lines.value ?? [])
+      .find((l) => l.id === lineId);
+    expect(line?.speaker.value).toBe("jensen");
+    expect(line?.text.state).toBe("open");
+    expect(line?.direction?.value).toBe("Promises a huge speedup");
+    expect(isVoiced(ir, "jensen")).toBe(false);
+    const bg = layers.find((l) => l.component.value === "pixel_scene");
+    expect(bg?.props.walker?.value).toEqual({ sheet: "farmer_sheet" });
+    // The end card carries the parody label.
+    expect(JSON.stringify(layersOf(store, "library.v"))).toContain(
+      "Not affiliated with or endorsed by anyone shown",
+    );
+  });
+
+  it("refuses a storyboard naming a missing asset or cast member and writes nothing (Review Focus 5)", async () => {
+    const store = await project();
+    const before = store.revision();
+    const bad: Storyboard = {
+      ...BOARD,
+      shots: [
+        {
+          ...(BOARD.shots[1] as Storyboard["shots"][number]),
+          place: "world_winter",
+          walker: "tim",
+        },
+      ],
+    };
+    const r = await storyboard(store, bad);
+    expect(r.status).toBe("invalid");
+    expect(r.findings).toContainEqual(
+      expect.objectContaining({ rule: "storyboard.unknown_asset", entity: "world_winter" }),
+    );
+    expect(r.findings).toContainEqual(
+      expect.objectContaining({ rule: "storyboard.unknown_cast", entity: "tim" }),
+    );
+    expect(store.revision()).toBe(before);
+  });
+
+  it("has a presentation workflow: the Writer fills lines, then the script gate, with no Producer or Director", () => {
+    const t = loadTemplate("presentation");
+    expect(t.phases[0]).toMatchObject({ kind: "agent", role: "writer", requires: ["line.text"] });
+    expect(t.phases.map((p) => p.role).filter(Boolean)).toEqual(["writer"]);
+    expect(t.phases.some((p) => p.gate === "script")).toBe(true);
+    expect(t.phases.flatMap((p) => p.steps ?? [])).not.toContain("narrate");
+  });
+});
