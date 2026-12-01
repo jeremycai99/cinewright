@@ -1,5 +1,6 @@
 import type { Build } from "../host/context.js";
 import { pixelText } from "../pixelfont/draw.js";
+import { fullFrame } from "../pixelfont/frame.js";
 import { dialogueGeometry, portraitOffset, visibleChars, wrapText } from "./layout.js";
 
 /**
@@ -10,6 +11,7 @@ import { dialogueGeometry, portraitOffset, visibleChars, wrapText } from "./layo
  */
 export const dialogueBox: Build = (ctx) => {
   const { root, tokens, props } = ctx;
+  const stage = fullFrame(root);
   const scale = tokens.number("pixel.scale");
   const g = dialogueGeometry(scale);
   const text = String(props.line_text ?? "");
@@ -78,7 +80,7 @@ export const dialogueBox: Build = (ctx) => {
   readable.style.fontSize = `${7 * scale}px`;
   readable.style.lineHeight = `${g.text.lineGap}px`;
   frame.append(readable);
-  root.append(frame);
+  stage.append(frame);
 
   const { enterMs, endMs } = ctx.timing;
   const hold = frame.animate([{ visibility: "visible" }, { visibility: "visible" }], {
