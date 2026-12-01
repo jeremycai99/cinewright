@@ -12,3 +12,4 @@ export {
 } from "./node/composition.js";
 export { type CaptionRules, sequenceCues, type TimedCue } from "./node/cues.js";
 export { buildSpecimen, type SpecimenItem, type SpecimenResult } from "./node/specimen.js";
+export { pathIssue } from "./pixel_scene/camera.js";

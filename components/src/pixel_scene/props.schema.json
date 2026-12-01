@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PixelSceneProps",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["asset"],
+  "$defs": {
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0 },
+        "y": { "type": "number", "minimum": 0 }
+      }
+    }
+  },
+  "properties": {
+    "asset": {
+      "description": "The background image asset (a PNG), in art pixels.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$"
+    },
+    "view": {
+      "description": "The art pixel at the centre of the frame when there is no path.",
+      "$ref": "#/$defs/point"
+    },
+    "path": {
+      "description": "Points in art pixels the walker walks, at constant speed, over the layer.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/point" }
+    },
+    "walker": {
+      "description": "A character sheet (the sprite contract) drawn walking the path.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sheet"],
+      "properties": {
+        "sheet": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$" }
+      }
+    },
+    "fade": {
+      "description": "Step to and from the pack's surface colour: a door transition.",
+      "enum": ["none", "in", "out", "both"]
+    },
+    "asset_size": {
+      "description": "Filled in by the compiler from the image; never authored.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["w", "h"],
+      "properties": {
+        "w": { "type": "integer", "minimum": 1 },
+        "h": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}
