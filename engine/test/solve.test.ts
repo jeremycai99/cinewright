@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { loadCatalog, loadPack, type Store, solveTiming } from "@cinewright/core";
+import { loadCatalog, loadPack, readingFrames, type Store, solveTiming } from "@cinewright/core";
 import { describe, expect, it } from "vitest";
 import { narrate } from "../src/jobs/narration.js";
 import { apply, narrationProject, type Op, plugins } from "./helpers.js";
@@ -42,6 +42,11 @@ async function project(sequences: Op[]): Promise<Store> {
 }
 
 const solve = (store: Store, pack = NEUTRAL) => solveTiming(store.ir(), pack, CATALOG);
+/** Neutral pacing plus a reading time, as a pack for voiceless casts defines it (M8.4a). */
+const READING = {
+  ...NEUTRAL,
+  tokens: { ...NEUTRAL.tokens, dialogue: { read: { base: 1000, per_word: 333 } } },
+} as typeof NEUTRAL;
 
 describe("solveTiming: scenes", () => {
   it("lays out head, lines with gaps, and tail, and places words in frames", async () => {
@@ -239,6 +244,75 @@ describe("solveTiming: shots", () => {
         entity: "s01.sh01",
         data: { frames: 45, needed: 90, words: 12 },
       }),
+    );
+  });
+});
+
+/** A voiceless character with one line, added after the narrator's lines (CPU Farm, M8.4a). */
+async function withVoiceless(store: Store, text?: string): Promise<void> {
+  await apply(store, [
+    {
+      op: "insert",
+      entity: "demo",
+      path: "/cast",
+      value: {
+        id: "jensen",
+        role: "character",
+        display_name: "Jensen",
+        voice: { description: { language: "en" }, lexicon: {}, bindings: {} },
+        performance: { baseline: "keynote" },
+        on_screen: true,
+        voiced: false,
+      },
+    },
+    {
+      op: "insert",
+      entity: "script",
+      path: "/beats",
+      value: {
+        id: "b02",
+        summary: "Jensen",
+        lines: [{ id: "b02.l01", speaker: "jensen", ...(text === undefined ? {} : { text }) }],
+      },
+    },
+  ]);
+}
+
+async function voicelessProject(lines: string[], text?: string): Promise<Store> {
+  const { store } = await narrationProject(LINES);
+  await withVoiceless(store, text);
+  await apply(store, [
+    {
+      op: "insert",
+      entity: "demo",
+      path: "/sequences",
+      value: { id: "seq_a", title: "A", scenes: [scene("s01", lines, [shot("s01.sh01")])] },
+    },
+  ]);
+  await narrate(store, { ...(await plugins()), env: {} });
+  return store;
+}
+
+describe("solveTiming: voiceless lines (M8.4a)", () => {
+  it("times a voiceless line by reading speed and voiced lines by their takes", async () => {
+    const store = await voicelessProject(
+      ["b01.l02", "b02.l01"],
+      "Huge speedup incoming, the scale agrees.",
+    );
+    const t = solve(store, READING);
+    expect(readingFrames(6, 1000, 333, { num: 30, den: 1 })).toBe(90);
+    const line = t.table.lines["b02.l01"];
+    expect(line && line.end - line.start).toBe(90);
+    // 12 head + 15 (the narrator's take) + 9 gap = 36.
+    expect(line?.start).toBe(36);
+    expect(line?.words).toHaveLength(6);
+    expect(t.findings.map((f) => f.rule)).not.toContain("timing.no_take");
+  });
+
+  it("reports timing.no_text for a voiceless line with no text (Review Focus 2)", async () => {
+    const store = await voicelessProject(["b02.l01"]);
+    expect(solve(store, READING).findings).toContainEqual(
+      expect.objectContaining({ rule: "timing.no_text", severity: "error", entity: "b02.l01" }),
     );
   });
 });

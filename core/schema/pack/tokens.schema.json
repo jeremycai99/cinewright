@@ -17,6 +17,29 @@
     "type"
   ],
   "properties": {
+    "dialogue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["read"],
+      "properties": {
+        "read": {
+          "description": "How long a voiceless line holds (M8.4a): base plus per_word for each word. Optional: only a pack for voiceless casts (the pixel pack) defines it; timing a voiceless line under a pack without it is an error naming the token.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["base", "per_word"],
+          "properties": {
+            "base": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "duration"
+            },
+            "per_word": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "duration"
+            }
+          }
+        }
+      }
+    },
     "palette": {
       "type": "object",
       "additionalProperties": false,

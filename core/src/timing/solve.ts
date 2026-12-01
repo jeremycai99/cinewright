@@ -1,10 +1,11 @@
-import { selectedTake } from "../audio/select.js";
+import { scriptLines, selectedTake } from "../audio/select.js";
 import { resolveEntity, type TokenTree } from "../cascade/resolve.js";
 import type { Catalog } from "../catalog/catalog.js";
 import { type Finding, finding, sortFindings } from "../findings.js";
 import type { Scene, Shot } from "../generated/ir.js";
 import type { InlinedIr } from "../ir/inlined.js";
 import { resolveAnchor, TimingError } from "./anchor.js";
+import { isVoiced, readingFrames } from "./reading.js";
 import type { Span } from "./span.js";
 import type { TimingTable } from "./table.js";
 import { lineWords } from "./words.js";
@@ -93,6 +94,34 @@ export function solveTiming(
       const lineIds = scene.lines?.value ?? [];
       lineIds.forEach((lineId, i) => {
         if (i > 0) at += gap;
+        const voiceless = voicelessLine(ir, lineId);
+        if (voiceless) {
+          const words = lineWords(voiceless.text);
+          if (words.length === 0) {
+            findings.push(
+              finding("timing.no_text", "error", lineId, `voiceless line ${lineId} has no text`, {
+                scene: scene.id,
+              }),
+            );
+            return;
+          }
+          const length = readingFrames(
+            words.length,
+            token(scene.id, "dialogue.read.base"),
+            token(scene.id, "dialogue.read.per_word"),
+            fps,
+          );
+          out.table.lines[lineId] = {
+            start: at,
+            end: at + length,
+            words: words.map((_, w) => ({
+              start: at + Math.floor((w * length) / words.length),
+              end: at + Math.floor(((w + 1) * length) / words.length),
+            })),
+          };
+          at += length;
+          return;
+        }
         const { take, stale } = selectedTake(ir, lineId);
         const samples = take?.audio?.samples;
         const rate = take?.audio?.sample_rate;
@@ -286,4 +315,12 @@ export function readableWords(catalog: Catalog, shot: Shot): number {
     }
   }
   return count;
+}
+
+/** A line whose speaker is voiceless (M8.4a), with its text ("" when not yet written). */
+function voicelessLine(ir: InlinedIr, lineId: string): { text: string } | undefined {
+  const line = scriptLines(ir).find((l) => l.id === lineId);
+  const speaker = line?.speaker?.value;
+  if (!line || speaker === undefined || isVoiced(ir, speaker)) return undefined;
+  return { text: String(line.text?.value ?? "") };
 }

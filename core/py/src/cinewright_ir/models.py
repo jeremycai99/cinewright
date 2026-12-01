@@ -2177,6 +2177,12 @@ class CastMember(BaseModel):
     voice: Voice
     performance: Performance
     on_screen: OnScreen
+    voiced: Annotated[
+        bool | None,
+        Field(
+            description="False for a character who never speaks aloud (M8.4a): no speech synthesis, and each line is timed by reading speed (the pack's dialogue.read tokens). Set when the member is inserted; absent means voiced."
+        ),
+    ] = None
     visual: VisualModel
     consent: ConsentModel
 
