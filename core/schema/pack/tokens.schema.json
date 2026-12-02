@@ -99,6 +99,18 @@
               "x-token-type": "color"
             }
           }
+        },
+        "babble": {
+          "description": "Game babble for voiceless lines (M8.4m): when enabled, each voiceless line plays its speaker's babble_<cast id> sound from the line's start until its text has typed out.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled"],
+          "properties": {
+            "enabled": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "boolean"
+            }
+          }
         }
       }
     },
