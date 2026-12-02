@@ -353,6 +353,16 @@
         },
         "fade": "out",
         "door": "iris",
+        "figures": [
+          {
+            "sheet": "farmer_sheet",
+            "at": {
+              "x": 1000,
+              "y": 690
+            },
+            "animation": "gesture"
+          }
+        ],
         "asset_size": {
           "w": 2880,
           "h": 1620

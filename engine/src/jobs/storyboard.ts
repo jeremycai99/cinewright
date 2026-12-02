@@ -24,6 +24,8 @@ export interface StoryShot {
   /** The walker rides (M8.4o): a vehicle sheet in the sprite rows, with its frame size. */
   ride?: { sheet: string; frame: { w: number; h: number } };
   fade?: "none" | "in" | "out" | "both";
+  /** People pinned to the background (M8.4o), in image pixels: they stay put as the camera moves. */
+  figures?: { sheet: string; at: Point; animation: string }[];
   /** How the shot's fades look (M8.4o): a plain fade, or an iris on the walker. */
   door?: "fade" | "iris";
   on_screen?: { cast: string; at: Point; animation: string; emote?: string }[];
@@ -141,6 +143,7 @@ export function storyboardFindings(ir: InlinedIr, doc: Storyboard): Finding[] {
       );
     needAsset(s.place, `shot ${s.id}`);
     for (const x of s.extras ?? []) needAsset(x.sheet, `shot ${s.id}`);
+    for (const f of s.figures ?? []) needAsset(f.sheet, `shot ${s.id}`);
     // A shot's id becomes its scene's; it must not be taken by an asset or a cast member.
     if (assets.has(s.id) || cast.has(s.id))
       out.push(
@@ -240,6 +243,7 @@ export async function storyboard(store: Store, doc: Storyboard): Promise<Storybo
             : {}),
           ...(s.fade ? { fade: s.fade } : {}),
           ...(s.door ? { door: s.door } : {}),
+          ...(s.figures?.length ? { figures: s.figures } : {}),
         },
         layout: REGION,
       },

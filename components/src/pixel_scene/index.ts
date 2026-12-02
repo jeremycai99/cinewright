@@ -60,6 +60,41 @@ export const pixelScene: Build = (ctx) => {
   });
   pan.pause();
 
+  // Figures stand on the image itself, so the pan carries them; each swaps its two frames.
+  const frameMs = tokens.ms("pixel.frame");
+  for (const f of (props.figures as
+    | { sheet: string; at: Point; animation: string }[]
+    | undefined) ?? []) {
+    const url = ctx.assets?.[f.sheet];
+    if (!url) continue;
+    const el = document.createElement("div");
+    const box = spriteBox(f.at, scale);
+    el.style.position = "absolute";
+    el.style.left = `${box.x}px`;
+    el.style.top = `${box.y}px`;
+    el.style.width = `${box.w}px`;
+    el.style.height = `${box.h}px`;
+    el.style.backgroundImage = `url("${url}")`;
+    el.style.backgroundSize = `${2 * FRAME_W * scale}px ${7 * FRAME_H * scale}px`;
+    el.style.imageRendering = "pixelated";
+    const pose = (k: number) => {
+      const o = sheetOffset(f.animation, frameAt(k * stepMs, frameMs), scale);
+      return { backgroundPosition: `${o.x}px ${o.y}px` };
+    };
+    Object.assign(el.style, pose(0));
+    image.append(el);
+    const a = el.animate(
+      holdKeyframes(
+        ts.map((_, k) => k),
+        stepMs,
+        total,
+        pose,
+      ),
+      { delay: enterMs, duration: total, fill: "both" },
+    );
+    a.pause();
+  }
+
   const walker = props.walker as { sheet: string; frame?: { w: number; h: number } } | undefined;
   const sheet = walker ? ctx.assets?.[walker.sheet] : undefined;
   const cell = walker?.frame ?? { w: FRAME_W, h: FRAME_H };
@@ -71,7 +106,6 @@ export const pixelScene: Build = (ctx) => {
     el.style.backgroundImage = `url("${sheet}")`;
     el.style.backgroundSize = `${2 * cell.w * scale}px ${7 * cell.h * scale}px`;
     el.style.imageRendering = "pixelated";
-    const frameMs = tokens.ms("pixel.frame");
     const place = (k: number) => {
       const t = ts[k] as number;
       const cam = cams[k] as Point;

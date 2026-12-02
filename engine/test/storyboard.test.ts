@@ -243,6 +243,26 @@ describe("rides and doors (M8.4o)", () => {
     expect(bg?.props.fade?.value).toBe("out");
   });
 
+  it("pins figures to the background, so they stay put while the camera follows the walker", async () => {
+    const store = await project();
+    const board = structuredClone(BOARD);
+    (board.shots[1] as StoryShot).figures = [
+      { sheet: "jensen_sheet", at: { x: 1080, y: 790 }, animation: "gesture" },
+    ];
+    const r = await storyboard(store, board);
+    expect(r.findings).toEqual([]);
+    const bg = layersOf(store, "weigh.v").find((l) => l.id === "weigh.v.bg");
+    expect(bg?.props.figures?.value).toEqual([
+      { sheet: "jensen_sheet", at: { x: 1080, y: 790 }, animation: "gesture" },
+    ]);
+    const bad = structuredClone(BOARD);
+    (bad.shots[1] as StoryShot).figures = [
+      { sheet: "ghost_sheet", at: { x: 1, y: 1 }, animation: "idle" },
+    ];
+    const r2 = await storyboard(await project(), bad);
+    expect(r2.findings.map((f) => f.rule)).toContain("storyboard.unknown_asset");
+  });
+
   it("refuses a ride whose sheet is not an asset, and a ride without a walker", async () => {
     const store = await project();
     const board = structuredClone(BOARD);

@@ -50,6 +50,22 @@
         }
       }
     },
+    "figures": {
+      "description": "Characters pinned to the image (art pixels, feet), panning with it.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sheet", "at", "animation"],
+        "properties": {
+          "sheet": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$" },
+          "at": { "$ref": "#/$defs/point" },
+          "animation": {
+            "enum": ["idle", "talk", "gesture", "walk_down", "walk_up", "walk_left", "walk_right"]
+          }
+        }
+      }
+    },
     "door": {
       "description": "How a fade looks: a step to the surface colour, or an iris closing on the walker.",
       "enum": ["fade", "iris"]
