@@ -47,7 +47,7 @@ export const sprite: Build = (ctx) => {
     const frameMs = tokens.ms("pixel.frame");
     const steps = Math.max(1, Math.ceil(total / stepMs));
     const walk = (k: number): Keyframe => {
-      const now = pacing(path, (speed * k * stepMs) / 1000);
+      const now = pacing(path, (speed * k * stepMs) / 1000, props.loop === true);
       const b = spriteBox(now.at, scale);
       const o = sheetOffset(now.animation, frameAt(k * stepMs, frameMs), scale);
       return { left: `${b.x}px`, top: `${b.y}px`, backgroundPosition: `${o.x}px ${o.y}px` };

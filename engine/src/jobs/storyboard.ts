@@ -30,7 +30,14 @@ export interface StoryShot {
   /** What the place is (a diagram component), then how it works (M8.4l). */
   sign?: { what: string; how?: string };
   /** Background people and animals (M8.4n): a sprite sheet standing, or pacing a path. */
-  extras?: { sheet: string; at: Point; animation?: string; path?: Point[]; speed?: number }[];
+  extras?: {
+    sheet: string;
+    at: Point;
+    animation?: string;
+    path?: Point[];
+    speed?: number;
+    loop?: boolean;
+  }[];
   /** Ambient life (M8.4n): falling leaves, birds, fireflies, smoke, sparkles, dust, butterflies. */
   ambient?: {
     kind: string;
@@ -220,6 +227,7 @@ export async function storyboard(store: Store, doc: Storyboard): Promise<Storybo
           animation: x.animation ?? "idle",
           at: x.at,
           ...(x.path ? { path: x.path, speed: x.speed ?? 20 } : {}),
+          ...(x.loop ? { loop: true } : {}),
         },
         layout: REGION,
       })),

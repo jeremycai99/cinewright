@@ -13,7 +13,11 @@ const heading = (a: Point, b: Point): Walk => {
 };
 
 /** Where the extra is after walking `distance` art pixels, and which way it faces. */
-export function pacing(path: readonly Point[], distance: number): { at: Point; animation: Walk } {
+export function pacing(
+  path: readonly Point[],
+  distance: number,
+  loop = false,
+): { at: Point; animation: Walk } {
   const segs = path
     .slice(1)
     .map((b, i) => Math.hypot(b.x - (path[i] as Point).x, b.y - (path[i] as Point).y));
@@ -21,8 +25,10 @@ export function pacing(path: readonly Point[], distance: number): { at: Point; a
   const first = path[0] as Point;
   if (path.length < 2 || length === 0)
     return { at: { x: Math.round(first.x), y: Math.round(first.y) }, animation: "walk_down" };
-  const d = ((distance % (2 * length)) + 2 * length) % (2 * length);
-  const back = d > length;
+  // A looping extra laps the path (a closed track); otherwise it walks there and back.
+  const span = loop ? length : 2 * length;
+  const d = ((distance % span) + span) % span;
+  const back = !loop && d > length;
   let left = back ? 2 * length - d : d;
   for (let i = 0; i < segs.length; i += 1) {
     const len = segs[i] as number;

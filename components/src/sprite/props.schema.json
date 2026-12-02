@@ -61,6 +61,10 @@
       "type": "number",
       "minimum": 1,
       "maximum": 200
+    },
+    "loop": {
+      "description": "Lap the path (a closed track) instead of walking back.",
+      "type": "boolean"
     }
   },
   "dependentRequired": {

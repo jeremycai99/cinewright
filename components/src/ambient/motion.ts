@@ -118,35 +118,48 @@ export function particleAt(
 export function shape(kind: Kind, frame: number): [number, number][] {
   switch (kind) {
     case "leaves":
+      // a 3x2 leaf that flips as it flutters
       return frame === 0
         ? [
             [0, 0],
             [1, 0],
+            [2, 0],
+            [0, 1],
+            [1, 1],
           ]
         : [
             [0, 0],
-            [0, 1],
+            [1, 0],
+            [1, 1],
+            [2, 1],
+            [1, -1],
           ];
     case "birds":
+      // a 7-pixel gull: wings up, then down
       return frame === 0
         ? [
             [0, 0],
             [-1, -1],
             [-2, -1],
+            [-3, -2],
             [1, -1],
             [2, -1],
+            [3, -2],
           ]
         : [
             [0, 0],
             [-1, 0],
             [-2, 1],
+            [-3, 1],
             [1, 0],
             [2, 1],
+            [3, 1],
           ];
     case "smoke": {
-      const n = frame + 2;
+      const n = frame + 3;
       const out: [number, number][] = [];
-      for (let i = 0; i < n; i += 1) for (let j = 0; j < n; j += 1) out.push([i, j]);
+      for (let i = 0; i < n; i += 1)
+        for (let j = 0; j < n; j += 1) if ((i + j) % (n + 1) !== n) out.push([i, j]);
       return out;
     }
     case "sparkles":
@@ -171,6 +184,13 @@ export function shape(kind: Kind, frame: number): [number, number][] {
             [-1, 0],
             [1, 0],
           ];
+    case "fireflies":
+      return [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [1, 1],
+      ];
     default:
       return [[0, 0]];
   }

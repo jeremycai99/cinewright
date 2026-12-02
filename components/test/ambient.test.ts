@@ -50,4 +50,15 @@ describe("walking extras (M8.4n)", () => {
     expect(pacing(path, 90)).toEqual({ at: { x: 130, y: 150 }, animation: "walk_left" });
     expect(pacing(path, 115)).toEqual({ at: { x: 105, y: 150 }, animation: "walk_left" });
   });
+  it("laps a closed path when it loops, never turning back", () => {
+    const lap = [
+      { x: 100, y: 100 },
+      { x: 140, y: 100 },
+      { x: 140, y: 140 },
+      { x: 100, y: 100 },
+    ];
+    const length = 40 + 40 + Math.hypot(40, 40);
+    expect(pacing(lap, 20, true).animation).toBe("walk_right");
+    expect(pacing(lap, length + 20, true)).toEqual(pacing(lap, 20, true));
+  });
 });
