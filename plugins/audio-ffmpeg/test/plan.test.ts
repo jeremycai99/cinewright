@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { apply } from "../../../engine/test/helpers.js";
 import { envelope, gainAt } from "../src/envelope.js";
 import { premixGraph } from "../src/graph.js";
 import { parseEbur128 } from "../src/measure.js";
-import { planMix } from "../src/plan.js";
+import { planMix, typingSamples } from "../src/plan.js";
 import { mixKey } from "../src/render.js";
 import { mixProject, NEUTRAL, solve } from "./project.js";
 
@@ -128,5 +129,39 @@ describe("premixGraph and parseEbur128", () => {
     expect(parseEbur128("Summary:\n I: -inf LUFS\n Peak: -inf dBFS").integrated_lufs).toBe(
       Number.NEGATIVE_INFINITY,
     );
+  });
+});
+
+describe("babble (M8.4m)", () => {
+  it("starts a sound effect tied to a line at that line's start, not the scene's", async () => {
+    const store = await mixProject({ music: false });
+    await apply(store, [
+      {
+        op: "insert",
+        entity: "demo",
+        path: "/assets",
+        value: {
+          id: "sfx_babble_l02",
+          hash: `sha256:${"a".repeat(64)}`,
+          media_type: "audio/wav",
+          bytes: 96044,
+          role: "sfx",
+          scene: "s01",
+          line: "b01.l02",
+          provenance: { provider: "library-audio", model: "library:babble_narrator" },
+          license: { terms: "CC0-1.0", commercial_use: true },
+          audio: { sample_rate: 48000, channels: 1, samples: 48000 },
+        },
+      },
+    ]);
+    const solved = solve(store);
+    const plan = planMix({ ir: store.ir(), deliverableId: "web_landscape", pack: NEUTRAL, solved });
+    const clip = plan.clips.find((c) => c.asset === "sfx_babble_l02");
+    expect(clip?.start).toBe((solved.table.lines["b01.l02"]?.start ?? -1) * 1600);
+  });
+
+  it("plays babble only while the line types out, looping a short sound", () => {
+    // 40 characters at 30 ms each, at 48 kHz.
+    expect(typingSamples("x".repeat(40), 30, 48000)).toBe(57600);
   });
 });
