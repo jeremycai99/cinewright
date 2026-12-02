@@ -450,6 +450,19 @@ export async function planShot(options: PlanOptions): Promise<Plan> {
           });
       }
     }
+    // Ambient life that pans with a scene (M8.4p) needs the same image's size.
+    const pan = props.pan as { asset?: unknown } | undefined;
+    if (component === "ambient" && typeof pan?.asset === "string" && assets[pan.asset]) {
+      const size = imageSize(readFileSync(assets[pan.asset] as string));
+      if (size) props = { ...props, pan_size: size };
+      else
+        issues.push({
+          entity: id,
+          pointer: "/props/pan/asset",
+          rule: "pixel_scene.unknown_size",
+          message: `layer ${id}: cannot read the size of image ${pan.asset} (use a PNG or a JPEG)`,
+        });
+    }
     const layerAssets: Record<string, string> = {};
     for (const assetId of [...named].sort()) {
       const source = assets[assetId] as string;

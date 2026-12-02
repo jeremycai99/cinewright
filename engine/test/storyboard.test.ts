@@ -275,6 +275,27 @@ describe("rides and doors (M8.4o)", () => {
   });
 });
 
+describe("ambient life on a moving camera (M8.4p)", () => {
+  it("gives a walking shot's ambient layers the scene's image and path, and a still shot's none", async () => {
+    const store = await project();
+    const board = structuredClone(BOARD);
+    (board.shots[1] as StoryShot).ambient = [{ kind: "leaves", count: 4 }];
+    (board.shots[2] as StoryShot).ambient = [{ kind: "dust", count: 4 }];
+    const r = await storyboard(store, board);
+    expect(r.findings).toEqual([]);
+    const walking = layersOf(store, "weigh.v").find((l) => l.id === "weigh.v.amb1");
+    expect(walking?.props.pan?.value).toEqual({
+      asset: "world_summer",
+      path: [
+        { x: 1000, y: 800 },
+        { x: 1100, y: 800 },
+      ],
+    });
+    const still = layersOf(store, "library.v").find((l) => l.id === "library.v.amb1");
+    expect(still?.props.pan).toBeUndefined();
+  });
+});
+
 describe("storyboard apply (M8.4h)", () => {
   it("turns two sections and three shots into sequences, scenes, layers and open voiceless lines", async () => {
     const store = await project();

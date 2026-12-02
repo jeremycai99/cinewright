@@ -268,6 +268,8 @@ export async function storyboard(store: Store, doc: Storyboard): Promise<Storybo
           seed: a.seed ?? index * 10 + n + 1,
           ...(a.area ? { area: a.area } : {}),
           ...(a.at ? { at: a.at } : {}),
+          // M8.4p: on a walking shot the field moves with the camera.
+          ...(s.path ? { pan: { asset: s.place, path: s.path } } : {}),
         },
         layout: REGION,
       })),
