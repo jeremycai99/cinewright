@@ -119,8 +119,57 @@
           "walker": {
             "$ref": "#/$defs/id"
           },
+          "ride": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sheet", "frame"],
+            "properties": {
+              "sheet": {
+                "$ref": "#/$defs/asset"
+              },
+              "frame": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["w", "h"],
+                "properties": {
+                  "w": { "type": "integer", "minimum": 8, "maximum": 96 },
+                  "h": { "type": "integer", "minimum": 8, "maximum": 96 }
+                }
+              }
+            }
+          },
           "fade": {
             "enum": ["none", "in", "out", "both"]
+          },
+          "door": {
+            "enum": ["fade", "iris"]
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["sheet", "at", "animation"],
+              "properties": {
+                "sheet": {
+                  "$ref": "#/$defs/asset"
+                },
+                "at": {
+                  "$ref": "#/$defs/point"
+                },
+                "animation": {
+                  "enum": [
+                    "idle",
+                    "talk",
+                    "gesture",
+                    "walk_down",
+                    "walk_up",
+                    "walk_left",
+                    "walk_right"
+                  ]
+                }
+              }
+            }
           },
           "on_screen": {
             "type": "array",

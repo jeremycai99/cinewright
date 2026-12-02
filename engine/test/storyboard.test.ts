@@ -227,6 +227,54 @@ describe("scene life (M8.4n)", () => {
   });
 });
 
+describe("rides and doors (M8.4o)", () => {
+  it("draws a ride's sheet at its frame size for the walker, and passes the door style", async () => {
+    const store = await project();
+    const board = structuredClone(BOARD);
+    const shot = board.shots[1] as StoryShot;
+    shot.ride = { sheet: "jensen_sheet", frame: { w: 32, h: 32 } };
+    shot.door = "iris";
+    shot.fade = "out";
+    const r = await storyboard(store, board);
+    expect(r.findings).toEqual([]);
+    const bg = layersOf(store, "weigh.v").find((l) => l.id === "weigh.v.bg");
+    expect(bg?.props.walker?.value).toEqual({ sheet: "jensen_sheet", frame: { w: 32, h: 32 } });
+    expect(bg?.props.door?.value).toBe("iris");
+    expect(bg?.props.fade?.value).toBe("out");
+  });
+
+  it("pins figures to the background, so they stay put while the camera follows the walker", async () => {
+    const store = await project();
+    const board = structuredClone(BOARD);
+    (board.shots[1] as StoryShot).figures = [
+      { sheet: "jensen_sheet", at: { x: 1080, y: 790 }, animation: "gesture" },
+    ];
+    const r = await storyboard(store, board);
+    expect(r.findings).toEqual([]);
+    const bg = layersOf(store, "weigh.v").find((l) => l.id === "weigh.v.bg");
+    expect(bg?.props.figures?.value).toEqual([
+      { sheet: "jensen_sheet", at: { x: 1080, y: 790 }, animation: "gesture" },
+    ]);
+    const bad = structuredClone(BOARD);
+    (bad.shots[1] as StoryShot).figures = [
+      { sheet: "ghost_sheet", at: { x: 1, y: 1 }, animation: "idle" },
+    ];
+    const r2 = await storyboard(await project(), bad);
+    expect(r2.findings.map((f) => f.rule)).toContain("storyboard.unknown_asset");
+  });
+
+  it("refuses a ride whose sheet is not an asset, and a ride without a walker", async () => {
+    const store = await project();
+    const board = structuredClone(BOARD);
+    (board.shots[1] as StoryShot).ride = { sheet: "ghost_sheet", frame: { w: 32, h: 32 } };
+    (board.shots[2] as StoryShot).ride = { sheet: "jensen_sheet", frame: { w: 32, h: 32 } };
+    const r = await storyboard(store, board);
+    const rules = r.findings.map((f) => f.rule);
+    expect(rules).toContain("storyboard.unknown_asset");
+    expect(rules).toContain("storyboard.ride_without_walker");
+  });
+});
+
 describe("storyboard apply (M8.4h)", () => {
   it("turns two sections and three shots into sequences, scenes, layers and open voiceless lines", async () => {
     const store = await project();
