@@ -226,25 +226,24 @@ export async function storyboard(store: Store, doc: Storyboard): Promise<Storybo
           direction: l.intent,
         })),
       });
+    const sceneProps = {
+      asset: s.place,
+      ...(s.view ? { view: s.view } : {}),
+      ...(s.path ? { path: s.path } : {}),
+      ...(s.walker
+        ? {
+            walker: s.ride
+              ? { sheet: s.ride.sheet, frame: s.ride.frame }
+              : { sheet: cast.get(s.walker)?.sheet },
+          }
+        : {}),
+    };
+    const fades = s.fade !== undefined && s.fade !== "none";
     const layers: Record<string, unknown>[] = [
       {
         id: `${v}.bg`,
         component: "pixel_scene",
-        props: {
-          asset: s.place,
-          ...(s.view ? { view: s.view } : {}),
-          ...(s.path ? { path: s.path } : {}),
-          ...(s.walker
-            ? {
-                walker: s.ride
-                  ? { sheet: s.ride.sheet, frame: s.ride.frame }
-                  : { sheet: cast.get(s.walker)?.sheet },
-              }
-            : {}),
-          ...(s.fade ? { fade: s.fade } : {}),
-          ...(s.door ? { door: s.door } : {}),
-          ...(s.figures?.length ? { figures: s.figures } : {}),
-        },
+        props: { ...sceneProps, ...(s.figures?.length ? { figures: s.figures } : {}) },
         layout: REGION,
       },
       ...(s.extras ?? []).map((x, n) => ({
@@ -290,6 +289,23 @@ export async function storyboard(store: Store, doc: Storyboard): Promise<Storybo
               id: `${v}.wx`,
               component: "weather",
               props: { kind: s.weather, density: "light", seed: index + 1 },
+              layout: REGION,
+            },
+          ]
+        : []),
+      // The fade or iris (M8.4p) is its own layer: over the cast, extras and ambient life, so
+      // nothing floats on the black, and under the labels and the dialogue.
+      ...(fades
+        ? [
+            {
+              id: `${v}.door`,
+              component: "pixel_scene",
+              props: {
+                ...sceneProps,
+                veil_only: true,
+                fade: s.fade,
+                ...(s.door ? { door: s.door } : {}),
+              },
               layout: REGION,
             },
           ]

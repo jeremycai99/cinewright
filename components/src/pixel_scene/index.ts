@@ -45,7 +45,8 @@ export const pixelScene: Build = (ctx) => {
   image.style.width = `${size.w * scale}px`;
   image.style.height = `${size.h * scale}px`;
   image.style.imageRendering = "pixelated";
-  const url = ctx.assets?.[String(props.asset)];
+  const veilOnly = props.veil_only === true;
+  const url = veilOnly ? undefined : ctx.assets?.[String(props.asset)];
   if (url) {
     image.style.backgroundImage = `url("${url}")`;
     image.style.backgroundSize = `${size.w * scale}px ${size.h * scale}px`;
@@ -62,9 +63,9 @@ export const pixelScene: Build = (ctx) => {
 
   // Figures stand on the image itself, so the pan carries them; each swaps its two frames.
   const frameMs = tokens.ms("pixel.frame");
-  for (const f of (props.figures as
-    | { sheet: string; at: Point; animation: string }[]
-    | undefined) ?? []) {
+  for (const f of veilOnly
+    ? []
+    : ((props.figures as { sheet: string; at: Point; animation: string }[] | undefined) ?? [])) {
     const url = ctx.assets?.[f.sheet];
     if (!url) continue;
     const el = document.createElement("div");
@@ -96,7 +97,7 @@ export const pixelScene: Build = (ctx) => {
   }
 
   const walker = props.walker as { sheet: string; frame?: { w: number; h: number } } | undefined;
-  const sheet = walker ? ctx.assets?.[walker.sheet] : undefined;
+  const sheet = walker && !veilOnly ? ctx.assets?.[walker.sheet] : undefined;
   const cell = walker?.frame ?? { w: FRAME_W, h: FRAME_H };
   if (walker && sheet) {
     const el = document.createElement("div");
