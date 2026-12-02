@@ -7,20 +7,37 @@
   "additionalProperties": false,
   "required": ["parody_label", "cast", "sections", "shots"],
   "$defs": {
-    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 40 },
-    "asset": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "maxLength": 40
+    },
+    "asset": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$"
+    },
     "point": {
       "type": "object",
       "additionalProperties": false,
       "required": ["x", "y"],
       "properties": {
-        "x": { "type": "number", "minimum": 0 },
-        "y": { "type": "number", "minimum": 0 }
+        "x": {
+          "type": "number",
+          "minimum": 0
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     }
   },
   "properties": {
-    "parody_label": { "type": "string", "minLength": 1, "maxLength": 76 },
+    "parody_label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 76
+    },
     "cast": {
       "type": "array",
       "minItems": 1,
@@ -29,10 +46,20 @@
         "additionalProperties": false,
         "required": ["id", "name", "sheet", "portrait"],
         "properties": {
-          "id": { "$ref": "#/$defs/id" },
-          "name": { "type": "string", "minLength": 1, "maxLength": 16 },
-          "sheet": { "$ref": "#/$defs/asset" },
-          "portrait": { "$ref": "#/$defs/asset" }
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "sheet": {
+            "$ref": "#/$defs/asset"
+          },
+          "portrait": {
+            "$ref": "#/$defs/asset"
+          }
         }
       }
     },
@@ -44,9 +71,16 @@
         "additionalProperties": false,
         "required": ["id", "title"],
         "properties": {
-          "id": { "$ref": "#/$defs/id" },
-          "title": { "type": "string", "minLength": 1 },
-          "season": { "type": "string" }
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "season": {
+            "type": "string"
+          }
         }
       }
     },
@@ -58,14 +92,36 @@
         "additionalProperties": false,
         "required": ["id", "section", "place", "clock"],
         "properties": {
-          "id": { "$ref": "#/$defs/id" },
-          "section": { "$ref": "#/$defs/id" },
-          "place": { "$ref": "#/$defs/asset" },
-          "seconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 60 },
-          "view": { "$ref": "#/$defs/point" },
-          "path": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/point" } },
-          "walker": { "$ref": "#/$defs/id" },
-          "fade": { "enum": ["none", "in", "out", "both"] },
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "section": {
+            "$ref": "#/$defs/id"
+          },
+          "place": {
+            "$ref": "#/$defs/asset"
+          },
+          "seconds": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 60
+          },
+          "view": {
+            "$ref": "#/$defs/point"
+          },
+          "path": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/point"
+            }
+          },
+          "walker": {
+            "$ref": "#/$defs/id"
+          },
+          "fade": {
+            "enum": ["none", "in", "out", "both"]
+          },
           "on_screen": {
             "type": "array",
             "items": {
@@ -73,8 +129,12 @@
               "additionalProperties": false,
               "required": ["cast", "at", "animation"],
               "properties": {
-                "cast": { "$ref": "#/$defs/id" },
-                "at": { "$ref": "#/$defs/point" },
+                "cast": {
+                  "$ref": "#/$defs/id"
+                },
+                "at": {
+                  "$ref": "#/$defs/point"
+                },
                 "animation": {
                   "enum": [
                     "idle",
@@ -86,7 +146,9 @@
                     "walk_right"
                   ]
                 },
-                "emote": { "enum": ["exclaim", "question", "heart"] }
+                "emote": {
+                  "enum": ["exclaim", "question", "heart"]
+                }
               }
             }
           },
@@ -97,28 +159,154 @@
               "additionalProperties": false,
               "required": ["speaker", "expression", "intent"],
               "properties": {
-                "speaker": { "$ref": "#/$defs/id" },
-                "expression": { "enum": ["calm", "talk", "wow", "shock", "smug"] },
-                "intent": { "type": "string", "minLength": 1, "maxLength": 500 }
+                "speaker": {
+                  "$ref": "#/$defs/id"
+                },
+                "expression": {
+                  "enum": ["calm", "talk", "wow", "shock", "smug"]
+                },
+                "intent": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                }
               }
             }
           },
           "weather": {
             "enum": ["rain", "storm", "snow", "petals", "leaves", "fireworks", "night", "dusk"]
           },
-          "sfx": { "type": "array", "items": { "$ref": "#/$defs/asset" } },
-          "clock": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "sfx": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/asset"
+            }
+          },
+          "clock": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24
+          },
           "sign": {
             "description": "Two top-centre lines: what the place is (between the PARODY tag and the clock), then how it works.",
             "type": "object",
             "additionalProperties": false,
             "required": ["what"],
             "properties": {
-              "what": { "type": "string", "minLength": 1, "maxLength": 40 },
-              "how": { "type": "string", "minLength": 1, "maxLength": 72 }
+              "what": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "how": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 72
+              }
             }
           },
-          "end_card": { "type": "boolean" }
+          "end_card": {
+            "type": "boolean"
+          },
+          "extras": {
+            "description": "Background people and animals (M8.4n): a sprite sheet standing, or pacing a path at speed.",
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["sheet", "at"],
+              "properties": {
+                "sheet": {
+                  "$ref": "#/$defs/asset"
+                },
+                "at": {
+                  "$ref": "#/$defs/point"
+                },
+                "animation": {
+                  "enum": [
+                    "idle",
+                    "talk",
+                    "gesture",
+                    "walk_down",
+                    "walk_up",
+                    "walk_left",
+                    "walk_right"
+                  ]
+                },
+                "path": {
+                  "type": "array",
+                  "minItems": 2,
+                  "items": {
+                    "$ref": "#/$defs/point"
+                  }
+                },
+                "speed": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 200
+                }
+              }
+            }
+          },
+          "ambient": {
+            "description": "Ambient life (M8.4n): seeded pixel particles looping over the shot.",
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "count"],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "leaves",
+                    "birds",
+                    "fireflies",
+                    "smoke",
+                    "sparkles",
+                    "dust",
+                    "butterflies"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 80
+                },
+                "area": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["x", "y", "w", "h"],
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "w": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "h": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "at": {
+                  "$ref": "#/$defs/point"
+                },
+                "seed": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
         }
       }
     }

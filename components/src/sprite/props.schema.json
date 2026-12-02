@@ -19,12 +19,51 @@
       "additionalProperties": false,
       "required": ["x", "y"],
       "properties": {
-        "x": { "type": "number", "minimum": 0, "maximum": 480 },
-        "y": { "type": "number", "minimum": 0, "maximum": 270 }
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 480
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 270
+        }
       }
     },
     "emote": {
       "enum": ["exclaim", "question", "heart"]
+    },
+    "path": {
+      "description": "A walking extra (M8.4n): points in art pixels it walks at speed, turning back at the end, over and over. The animation follows the direction.",
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["x", "y"],
+        "properties": {
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 480
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 270
+          }
+        }
+      }
+    },
+    "speed": {
+      "description": "Walking speed along path, in art pixels per second.",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 200
     }
+  },
+  "dependentRequired": {
+    "path": ["speed"]
   }
 }

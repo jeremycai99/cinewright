@@ -1,3 +1,4 @@
+import { ambient } from "./ambient/index.js";
 import { bulletReveal } from "./bullet_reveal/index.js";
 import { captionTrack } from "./caption_track/index.js";
 import { chart } from "./chart/index.js";
@@ -25,6 +26,7 @@ register("sprite", sprite);
 register("pixel_scene", pixelScene);
 register("pixel_label", pixelLabel);
 register("plate", plate);
+register("ambient", ambient);
 
 declare global {
   interface Window {

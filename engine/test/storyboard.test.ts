@@ -169,6 +169,64 @@ describe("shot signs (M8.4l)", () => {
   });
 });
 
+describe("scene life (M8.4n)", () => {
+  it("adds walking extras as sprites with a path and ambient particles as their own layers", async () => {
+    const store = await project();
+    const board = structuredClone(BOARD);
+    const shot = board.shots[1] as StoryShot;
+    shot.extras = [
+      {
+        sheet: "jensen_sheet",
+        at: { x: 60, y: 200 },
+        path: [
+          { x: 60, y: 200 },
+          { x: 140, y: 200 },
+        ],
+        speed: 20,
+      },
+      { sheet: "farmer_sheet", at: { x: 400, y: 190 }, animation: "idle" },
+    ];
+    shot.ambient = [
+      { kind: "leaves", count: 10 },
+      { kind: "smoke", count: 3, at: { x: 120, y: 60 } },
+    ];
+    const r = await storyboard(store, board);
+    expect(r.findings).toEqual([]);
+    const layers = layersOf(store, "weigh.v");
+    const extras = layers.filter((l) => l.id.startsWith("weigh.v.x"));
+    expect(
+      extras.map((l) => [l.component.value, l.props.sheet?.value, l.props.speed?.value ?? null]),
+    ).toEqual([
+      ["sprite", "jensen_sheet", 20],
+      ["sprite", "farmer_sheet", null],
+    ]);
+    const amb = layers.filter((l) => l.component.value === "ambient");
+    expect(amb.map((l) => [l.props.kind?.value, l.props.count?.value])).toEqual([
+      ["leaves", 10],
+      ["smoke", 3],
+    ]);
+    // Extras stand behind the cast: their layers come before the characters'.
+    const ids = layers.map((l) => l.id);
+    expect(ids.indexOf("weigh.v.x1")).toBeLessThan(ids.indexOf("weigh.v.c_jensen"));
+  });
+
+  it("refuses a shot whose id is an asset's, before writing anything", async () => {
+    const store = await project();
+    const board = structuredClone(BOARD);
+    (board.shots[0] as StoryShot).id = "library_sun";
+    const r = await storyboard(store, board);
+    expect(r.findings.map((f) => f.rule)).toContain("storyboard.taken_id");
+  });
+
+  it("refuses an extra whose sheet is not an asset", async () => {
+    const store = await project();
+    const board = structuredClone(BOARD);
+    (board.shots[1] as StoryShot).extras = [{ sheet: "ghost_sheet", at: { x: 60, y: 200 } }];
+    const r = await storyboard(store, board);
+    expect(r.findings.map((f) => f.rule)).toContain("storyboard.unknown_asset");
+  });
+});
+
 describe("storyboard apply (M8.4h)", () => {
   it("turns two sections and three shots into sequences, scenes, layers and open voiceless lines", async () => {
     const store = await project();

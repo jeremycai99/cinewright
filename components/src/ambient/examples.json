@@ -1,0 +1,27 @@
+[
+  {
+    "name": "falling_leaves",
+    "template": "full",
+    "region": "main",
+    "duration_ms": 2000,
+    "props": {
+      "kind": "leaves",
+      "count": 12,
+      "seed": 1
+    }
+  },
+  {
+    "name": "chimney",
+    "template": "full",
+    "region": "main",
+    "duration_ms": 2000,
+    "props": {
+      "kind": "smoke",
+      "count": 4,
+      "at": {
+        "x": 240,
+        "y": 100
+      }
+    }
+  }
+]
