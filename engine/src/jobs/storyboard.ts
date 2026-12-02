@@ -29,6 +29,23 @@ export interface StoryShot {
   clock: string;
   /** What the place is (a diagram component), then how it works (M8.4l). */
   sign?: { what: string; how?: string };
+  /** Background people and animals (M8.4n): a sprite sheet standing, or pacing a path. */
+  extras?: {
+    sheet: string;
+    at: Point;
+    animation?: string;
+    path?: Point[];
+    speed?: number;
+    loop?: boolean;
+  }[];
+  /** Ambient life (M8.4n): falling leaves, birds, fireflies, smoke, sparkles, dust, butterflies. */
+  ambient?: {
+    kind: string;
+    count: number;
+    area?: { x: number; y: number; w: number; h: number };
+    at?: Point;
+    seed?: number;
+  }[];
   end_card?: boolean;
 }
 
@@ -119,6 +136,18 @@ export function storyboardFindings(ir: InlinedIr, doc: Storyboard): Finding[] {
         ),
       );
     needAsset(s.place, `shot ${s.id}`);
+    for (const x of s.extras ?? []) needAsset(x.sheet, `shot ${s.id}`);
+    // A shot's id becomes its scene's; it must not be taken by an asset or a cast member.
+    if (assets.has(s.id) || cast.has(s.id))
+      out.push(
+        finding(
+          "storyboard.taken_id",
+          "error",
+          s.id,
+          `shot ${s.id} has the id of ${assets.has(s.id) ? "an asset" : "a cast member"}; rename the shot`,
+          {},
+        ),
+      );
     // Sound effects are names the sound library resolves at compose, not project assets.
     if (s.walker) needCast(s.walker, `shot ${s.id}`);
     for (const o of s.on_screen ?? []) needCast(o.cast, `shot ${s.id}`);
@@ -190,6 +219,30 @@ export async function storyboard(store: Store, doc: Storyboard): Promise<Storybo
         },
         layout: REGION,
       },
+      ...(s.extras ?? []).map((x, n) => ({
+        id: `${v}.x${n + 1}`,
+        component: "sprite",
+        props: {
+          sheet: x.sheet,
+          animation: x.animation ?? "idle",
+          at: x.at,
+          ...(x.path ? { path: x.path, speed: x.speed ?? 20 } : {}),
+          ...(x.loop ? { loop: true } : {}),
+        },
+        layout: REGION,
+      })),
+      ...(s.ambient ?? []).map((a, n) => ({
+        id: `${v}.amb${n + 1}`,
+        component: "ambient",
+        props: {
+          kind: a.kind,
+          count: a.count,
+          seed: a.seed ?? index * 10 + n + 1,
+          ...(a.area ? { area: a.area } : {}),
+          ...(a.at ? { at: a.at } : {}),
+        },
+        layout: REGION,
+      })),
       ...(s.on_screen ?? []).map((o) => ({
         id: `${v}.c_${o.cast}`,
         component: "sprite",
