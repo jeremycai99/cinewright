@@ -57,6 +57,8 @@ export interface StoryShot {
 
 export interface Storyboard {
   parody_label: string;
+  /** M8.4q: a credit line the end card shows under the parody label. */
+  credit?: string;
   cast: { id: string; name: string; sheet: string; portrait: string }[];
   sections: { id: string; title: string; season?: string }[];
   shots: StoryShot[];
@@ -348,6 +350,16 @@ export async function storyboard(store: Store, doc: Storyboard): Promise<Storybo
                 at: { x: 240, y: index === 0 ? 20 : 128 },
                 anchor: "center",
               },
+              layout: REGION,
+            },
+          ]
+        : []),
+      ...(s.end_card && doc.credit
+        ? [
+            {
+              id: `${v}.credit`,
+              component: "pixel_label",
+              props: { text: doc.credit, at: { x: 240, y: 144 }, anchor: "center" },
               layout: REGION,
             },
           ]
