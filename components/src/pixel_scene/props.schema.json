@@ -66,6 +66,10 @@
         }
       }
     },
+    "veil_only": {
+      "description": "Draw only the fade or iris (M8.4p): a layer over the cast, following the same camera.",
+      "type": "boolean"
+    },
     "door": {
       "description": "How a fade looks: a step to the surface colour, or an iris closing on the walker.",
       "enum": ["fade", "iris"]

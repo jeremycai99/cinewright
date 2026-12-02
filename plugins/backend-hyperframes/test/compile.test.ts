@@ -311,8 +311,9 @@ describe("pixel scene backgrounds that are not PNG (M8.4k, final review)", () =>
       0x03,
     ]);
 
-  async function compileScene(bytes: Buffer | string) {
+  async function compileScene(bytes: Buffer | string, more: Record<string, unknown>[] = []) {
     const store = await reference([
+      ...more,
       {
         op: "insert",
         entity: "s03.sh01",
@@ -368,6 +369,33 @@ describe("pixel scene backgrounds that are not PNG (M8.4k, final review)", () =>
   it("refuses an image whose size it cannot read with pixel_scene.unknown_size", async () => {
     expect(await compileScene("not an image")).toContainEqual(
       expect.objectContaining({ entity: "s03.sh01.scene", rule: "pixel_scene.unknown_size" }),
+    );
+  });
+
+  it("needs the image's size for ambient life that pans with the scene (M8.4p)", async () => {
+    const amb = {
+      op: "insert",
+      entity: "s03.sh01",
+      path: "/layers",
+      value: {
+        id: "s03.sh01.amb",
+        component: "ambient",
+        props: {
+          kind: "leaves",
+          count: 4,
+          pan: {
+            asset: "dr_lin_sheet_front",
+            path: [
+              { x: 10, y: 10 },
+              { x: 300, y: 10 },
+            ],
+          },
+        },
+        layout: { landscape: { region: "body" }, portrait: { region: "body" } },
+      },
+    };
+    expect(await compileScene("not an image", [amb])).toContainEqual(
+      expect.objectContaining({ entity: "s03.sh01.amb", rule: "pixel_scene.unknown_size" }),
     );
   });
 });

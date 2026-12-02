@@ -237,10 +237,20 @@ describe("rides and doors (M8.4o)", () => {
     shot.fade = "out";
     const r = await storyboard(store, board);
     expect(r.findings).toEqual([]);
-    const bg = layersOf(store, "weigh.v").find((l) => l.id === "weigh.v.bg");
+    const layers = layersOf(store, "weigh.v");
+    const bg = layers.find((l) => l.id === "weigh.v.bg");
     expect(bg?.props.walker?.value).toEqual({ sheet: "jensen_sheet", frame: { w: 32, h: 32 } });
-    expect(bg?.props.door?.value).toBe("iris");
-    expect(bg?.props.fade?.value).toBe("out");
+    // The fade is its own layer over the cast and the ambient life, under the labels (M8.4p).
+    expect(bg?.props.fade).toBeUndefined();
+    const door = layers.find((l) => l.id === "weigh.v.door");
+    expect(door?.component.value).toBe("pixel_scene");
+    expect(door?.props.veil_only?.value).toBe(true);
+    expect(door?.props.door?.value).toBe("iris");
+    expect(door?.props.fade?.value).toBe("out");
+    expect(door?.props.walker?.value).toEqual({ sheet: "jensen_sheet", frame: { w: 32, h: 32 } });
+    const ids = layers.map((l) => l.id);
+    expect(ids.indexOf("weigh.v.door")).toBeGreaterThan(ids.indexOf("weigh.v.c_jensen"));
+    expect(ids.indexOf("weigh.v.door")).toBeLessThan(ids.indexOf("weigh.v.tag"));
   });
 
   it("pins figures to the background, so they stay put while the camera follows the walker", async () => {
@@ -272,6 +282,27 @@ describe("rides and doors (M8.4o)", () => {
     const rules = r.findings.map((f) => f.rule);
     expect(rules).toContain("storyboard.unknown_asset");
     expect(rules).toContain("storyboard.ride_without_walker");
+  });
+});
+
+describe("ambient life on a moving camera (M8.4p)", () => {
+  it("gives a walking shot's ambient layers the scene's image and path, and a still shot's none", async () => {
+    const store = await project();
+    const board = structuredClone(BOARD);
+    (board.shots[1] as StoryShot).ambient = [{ kind: "leaves", count: 4 }];
+    (board.shots[2] as StoryShot).ambient = [{ kind: "dust", count: 4 }];
+    const r = await storyboard(store, board);
+    expect(r.findings).toEqual([]);
+    const walking = layersOf(store, "weigh.v").find((l) => l.id === "weigh.v.amb1");
+    expect(walking?.props.pan?.value).toEqual({
+      asset: "world_summer",
+      path: [
+        { x: 1000, y: 800 },
+        { x: 1100, y: 800 },
+      ],
+    });
+    const still = layersOf(store, "library.v").find((l) => l.id === "library.v.amb1");
+    expect(still?.props.pan).toBeUndefined();
   });
 });
 
