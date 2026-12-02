@@ -21,7 +21,11 @@ export interface StoryShot {
   view?: Point;
   path?: Point[];
   walker?: string;
+  /** The walker rides (M8.4o): a vehicle sheet in the sprite rows, with its frame size. */
+  ride?: { sheet: string; frame: { w: number; h: number } };
   fade?: "none" | "in" | "out" | "both";
+  /** How the shot's fades look (M8.4o): a plain fade, or an iris on the walker. */
+  door?: "fade" | "iris";
   on_screen?: { cast: string; at: Point; animation: string; emote?: string }[];
   lines?: { speaker: string; expression: string; intent: string }[];
   weather?: string;
@@ -150,6 +154,19 @@ export function storyboardFindings(ir: InlinedIr, doc: Storyboard): Finding[] {
       );
     // Sound effects are names the sound library resolves at compose, not project assets.
     if (s.walker) needCast(s.walker, `shot ${s.id}`);
+    if (s.ride) {
+      needAsset(s.ride.sheet, `shot ${s.id}`);
+      if (!s.walker)
+        out.push(
+          finding(
+            "storyboard.ride_without_walker",
+            "error",
+            s.id,
+            `shot ${s.id} has a ride but no walker to ride it`,
+            {},
+          ),
+        );
+    }
     for (const o of s.on_screen ?? []) needCast(o.cast, `shot ${s.id}`);
     for (const l of s.lines ?? []) needCast(l.speaker, `shot ${s.id}`);
   }
@@ -214,8 +231,15 @@ export async function storyboard(store: Store, doc: Storyboard): Promise<Storybo
           asset: s.place,
           ...(s.view ? { view: s.view } : {}),
           ...(s.path ? { path: s.path } : {}),
-          ...(s.walker ? { walker: { sheet: cast.get(s.walker)?.sheet } } : {}),
+          ...(s.walker
+            ? {
+                walker: s.ride
+                  ? { sheet: s.ride.sheet, frame: s.ride.frame }
+                  : { sheet: cast.get(s.walker)?.sheet },
+              }
+            : {}),
           ...(s.fade ? { fade: s.fade } : {}),
+          ...(s.door ? { door: s.door } : {}),
         },
         layout: REGION,
       },

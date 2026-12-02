@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraAt, facing, pathIssue, walkerAt } from "../src/pixel_scene/camera.js";
+import { cameraAt, facing, irisRadius, pathIssue, walkerAt } from "../src/pixel_scene/camera.js";
 
 const MAP = { w: 2880, h: 1620 };
 
@@ -48,5 +48,16 @@ describe("the walking camera (M8.4f)", () => {
       ),
     ).toMatch(/2900/);
     expect(pathIssue(undefined, { x: 10, y: 1700 }, MAP)).toMatch(/1700/);
+  });
+});
+
+describe("the iris door (M8.4o)", () => {
+  it("closes from a circle that covers the whole frame to nothing, in whole art pixels", () => {
+    const centre = { x: 100, y: 200 };
+    // The farthest frame corner from (100, 200) is (480, 0): sqrt(380^2 + 200^2) = 429.4.
+    expect(irisRadius(0, centre)).toBe(430);
+    expect(irisRadius(1, centre)).toBe(0);
+    const mid = irisRadius(0.5, centre);
+    expect(Number.isInteger(mid) && mid > 0 && mid < 430).toBe(true);
   });
 });

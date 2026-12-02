@@ -22,5 +22,19 @@
       "fade": "in",
       "asset_size": { "w": 480, "h": 270 }
     }
+  },
+  {
+    "name": "ride_iris",
+    "template": "full",
+    "region": "main",
+    "duration_ms": 2000,
+    "props": {
+      "asset": "world_summer",
+      "path": [{ "x": 900, "y": 700 }, { "x": 1100, "y": 700 }],
+      "walker": { "sheet": "farmer_sheet", "frame": { "w": 32, "h": 32 } },
+      "fade": "out",
+      "door": "iris",
+      "asset_size": { "w": 2880, "h": 1620 }
+    }
   }
 ]

@@ -8,13 +8,15 @@ import {
   sheetOffset,
   spriteBox,
 } from "../sprite/frames.js";
-import { cameraAt, FRAME, facing, type Point, walkerAt } from "./camera.js";
+import { cameraAt, FRAME, facing, irisRadius, type Point, walkerAt } from "./camera.js";
 
 /**
  * A pixel scene (M8.4f): a large background (a world map or an interior) seen through the
  * 480x270 frame. With a path, a walker walks it at constant speed and the camera follows,
  * clamped inside the image and moved in whole art pixels, one step per video frame; without
- * one, the frame shows `view`. `fade` steps to and from the pack's surface colour.
+ * one, the frame shows `view`. `fade` steps to and from the pack's surface colour; with
+ * `door: "iris"` (M8.4o) a circle closes on the walker (or opens from it) instead. A walker
+ * may be a ride: a sheet in the sprite contract's rows with a larger `frame`.
  */
 export const pixelScene: Build = (ctx) => {
   const { root, tokens, props } = ctx;
@@ -58,23 +60,24 @@ export const pixelScene: Build = (ctx) => {
   });
   pan.pause();
 
-  const walker = props.walker as { sheet: string } | undefined;
+  const walker = props.walker as { sheet: string; frame?: { w: number; h: number } } | undefined;
   const sheet = walker ? ctx.assets?.[walker.sheet] : undefined;
+  const cell = walker?.frame ?? { w: FRAME_W, h: FRAME_H };
   if (walker && sheet) {
     const el = document.createElement("div");
     el.style.position = "absolute";
-    el.style.width = `${FRAME_W * scale}px`;
-    el.style.height = `${FRAME_H * scale}px`;
+    el.style.width = `${cell.w * scale}px`;
+    el.style.height = `${cell.h * scale}px`;
     el.style.backgroundImage = `url("${sheet}")`;
-    el.style.backgroundSize = `${2 * FRAME_W * scale}px ${7 * FRAME_H * scale}px`;
+    el.style.backgroundSize = `${2 * cell.w * scale}px ${7 * cell.h * scale}px`;
     el.style.imageRendering = "pixelated";
     const frameMs = tokens.ms("pixel.frame");
     const place = (k: number) => {
       const t = ts[k] as number;
       const cam = cams[k] as Point;
       const w = walkerAt(path, t);
-      const box = spriteBox({ x: w.x - cam.x, y: w.y - cam.y }, scale);
-      const o = sheetOffset(facing(path, t), frameAt(k * stepMs, frameMs), scale);
+      const box = spriteBox({ x: w.x - cam.x, y: w.y - cam.y }, scale, cell);
+      const o = sheetOffset(facing(path, t), frameAt(k * stepMs, frameMs), scale, cell);
       return { left: `${box.x}px`, top: `${box.y}px`, backgroundPosition: `${o.x}px ${o.y}px` };
     };
     Object.assign(el.style, place(0));
@@ -92,7 +95,47 @@ export const pixelScene: Build = (ctx) => {
   }
 
   const fade = String(props.fade ?? "none");
-  if (fade !== "none") {
+  const opens = fade === "in" || fade === "both";
+  const closes = fade === "out" || fade === "both";
+  if (fade !== "none" && props.door === "iris") {
+    // A circle around the walker (or the frame's centre) with the surface colour outside it.
+    const ms = tokens.ms("motion.duration.l");
+    const spread = (FRAME.w + FRAME.h) * 2 * scale;
+    const colour = tokens.color("palette.surface");
+    const centreAt = (k: number): Point => {
+      if (!walker) return { x: FRAME.w / 2, y: FRAME.h / 2 };
+      const t = ts[k] as number;
+      const w = walkerAt(path, t);
+      const cam = cams[k] as Point;
+      return { x: Math.round(w.x - cam.x), y: Math.round(w.y - cam.y - cell.h / 2) };
+    };
+    const ring = (c: Point) => (r: number) => ({
+      left: `${(c.x - r) * scale}px`,
+      top: `${(c.y - r) * scale}px`,
+      width: `${2 * r * scale}px`,
+      height: `${2 * r * scale}px`,
+      opacity: 1,
+    });
+    const irisSteps = Math.max(1, Math.ceil(ms / stepMs));
+    const radii = (c: Point) =>
+      Array.from({ length: irisSteps + 1 }, (_, k) => irisRadius(k / irisSteps, c));
+    const iris = (c: Point, from: "open" | "close", delay: number, fill: FillMode) => {
+      const el = document.createElement("div");
+      el.style.position = "absolute";
+      el.style.borderRadius = "50%";
+      el.style.boxShadow = `0 0 0 ${spread}px ${colour}`;
+      el.style.opacity = "0";
+      frame.append(el);
+      const rs = radii(c);
+      const a = el.animate(
+        holdKeyframes(from === "close" ? rs : [...rs].reverse(), stepMs, ms, ring(c)),
+        { delay, duration: ms, fill },
+      );
+      a.pause();
+    };
+    if (opens) iris(centreAt(0), "open", enterMs, "backwards");
+    if (closes) iris(centreAt(steps - 1), "close", endMs - ms, "forwards");
+  } else if (fade !== "none") {
     const veil = document.createElement("div");
     veil.style.position = "absolute";
     veil.style.inset = "0";
@@ -100,7 +143,7 @@ export const pixelScene: Build = (ctx) => {
     veil.style.opacity = "0";
     frame.append(veil);
     const ms = tokens.ms("motion.duration.s");
-    if (fade === "in" || fade === "both") {
+    if (opens) {
       const a = veil.animate([{ opacity: 1 }, { opacity: 0 }], {
         delay: enterMs,
         duration: ms,
@@ -108,7 +151,7 @@ export const pixelScene: Build = (ctx) => {
       });
       a.pause();
     }
-    if (fade === "out" || fade === "both") {
+    if (closes) {
       const a = veil.animate([{ opacity: 0 }, { opacity: 1 }], {
         delay: endMs - ms,
         duration: ms,

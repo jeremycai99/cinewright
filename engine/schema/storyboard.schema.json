@@ -119,8 +119,30 @@
           "walker": {
             "$ref": "#/$defs/id"
           },
+          "ride": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sheet", "frame"],
+            "properties": {
+              "sheet": {
+                "$ref": "#/$defs/asset"
+              },
+              "frame": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["w", "h"],
+                "properties": {
+                  "w": { "type": "integer", "minimum": 8, "maximum": 96 },
+                  "h": { "type": "integer", "minimum": 8, "maximum": 96 }
+                }
+              }
+            }
+          },
           "fade": {
             "enum": ["none", "in", "out", "both"]
+          },
+          "door": {
+            "enum": ["fade", "iris"]
           },
           "on_screen": {
             "type": "array",
