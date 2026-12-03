@@ -63,6 +63,10 @@
       "$ref": "common.schema.json#/$defs/id",
       "x-ref": "scene"
     },
+    "ambience": {
+      "description": "An ambience bed: loops under its whole scene (SFX only, M8.4s).",
+      "type": "boolean"
+    },
     "provenance": {
       "$ref": "#/$defs/provenance"
     },

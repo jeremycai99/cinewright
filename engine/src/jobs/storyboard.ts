@@ -32,6 +32,8 @@ export interface StoryShot {
   lines?: { speaker: string; expression: string; intent: string }[];
   weather?: string;
   sfx?: string[];
+  /** M8.4s: a library sound that loops quietly under the whole scene. */
+  ambience?: string;
   clock: string;
   /** What the place is (a diagram component), then how it works (M8.4l). */
   sign?: { what: string; how?: string };
@@ -394,7 +396,9 @@ export async function storyboard(store: Store, doc: Storyboard): Promise<Storybo
           }
         : {}),
       transition_out: { type: "cut" },
-      ...(s.sfx?.length ? { sound: { sfx: s.sfx } } : {}),
+      ...(s.sfx?.length || s.ambience
+        ? { sound: { sfx: s.sfx ?? [], ...(s.ambience ? { ambience: s.ambience } : {}) } }
+        : {}),
       shots: [
         {
           id: v,
