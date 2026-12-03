@@ -182,7 +182,17 @@ export function planMix(input: {
             typeof text === "string" && typeof perChar === "number"
               ? typingSamples(text, perChar, rate)
               : natural;
-          place(asset, "sfx", offset + sampleOf(timing.start), play, natural < play);
+          const start = offset + sampleOf(timing.start);
+          const before = clips.length;
+          place(asset, "sfx", start, play, natural < play);
+          // M8.4r: babble is the line being spoken, so the music ducks under it as under a voice.
+          const placed = clips[before];
+          if (placed)
+            spans.push({
+              start: placed.start,
+              end: placed.start + placed.length,
+              gain_db: musicDb + depth,
+            });
           continue;
         }
         place(asset, "sfx", offset + sampleOf(sceneSpan.start), natural, false);
