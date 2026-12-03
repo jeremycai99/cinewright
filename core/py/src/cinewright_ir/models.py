@@ -1566,6 +1566,13 @@ class SceneSound(BaseModel):
     )
     music_cue: str | None = None
     sfx: list[SfxItem]
+    ambience: Annotated[
+        str | None,
+        Field(
+            description="A sound that loops quietly under the whole scene (M8.4s).",
+            min_length=1,
+        ),
+    ] = None
     duck_under_vo_db: Annotated[float | None, Field(le=0.0)] = None
 
 
@@ -1675,6 +1682,12 @@ class Asset(BaseModel):
     ] = None
     scene: Annotated[
         Id | None, Field(description="The scene a sound effect plays in (SFX only).")
+    ] = None
+    ambience: Annotated[
+        bool | None,
+        Field(
+            description="An ambience bed: loops under its whole scene (SFX only, M8.4s)."
+        ),
     ] = None
     provenance: Provenance
     license: License

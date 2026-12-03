@@ -29,6 +29,8 @@ export interface MixClip {
   trim: number;
   /** Loop the clip to fill `length` (a bed shorter than its sequence). */
   loop: boolean;
+  /** M8.4s: fade in and out over this many samples (an ambience bed at the scene's cuts). */
+  fade?: number;
   source: { sample_rate: number; channels: number; samples: number };
 }
 
@@ -116,6 +118,9 @@ export function planMix(input: {
   const projectTokens = tokensOf(ir.id);
   const musicDb = numberToken(projectTokens, "sound.bus.music_db", ir.id);
   const sfxDb = numberToken(projectTokens, "sound.bus.sfx_db", ir.id);
+  const scene0 = ir.sequences.value?.[0]?.scenes?.value?.[0]?.id ?? ir.id;
+  const duckTokens = tokensOf(scene0);
+  const bedFade = msSamples(numberToken(duckTokens, "sound.duck.release", scene0));
 
   const place = (asset: Asset, bus: Bus, start: number, play: number, loop: boolean) => {
     const audio = asset.audio;
@@ -195,12 +200,20 @@ export function planMix(input: {
             });
           continue;
         }
+        if (asset.ambience === true) {
+          // M8.4s: an ambience bed loops under the whole scene and fades at its cuts.
+          const start = offset + sampleOf(sceneSpan.start);
+          const play = offset + sampleOf(sceneSpan.end) - start;
+          const before = clips.length;
+          place(asset, "sfx", start, play, natural < play);
+          const bed = clips[before];
+          if (bed) bed.fade = Math.min(bedFade, Math.floor(bed.length / 2));
+          continue;
+        }
         place(asset, "sfx", offset + sampleOf(sceneSpan.start), natural, false);
       }
     }
   }
-  const scene0 = ir.sequences.value?.[0]?.scenes?.value?.[0]?.id ?? ir.id;
-  const duckTokens = tokensOf(scene0);
   return {
     version: MIXER_VERSION,
     deliverable: deliverableId,
@@ -215,7 +228,7 @@ export function planMix(input: {
       release: msSamples(numberToken(duckTokens, "sound.duck.release", scene0)),
       spans: spans.sort((a, b) => a.start - b.start),
     },
-    bed_fade: msSamples(numberToken(duckTokens, "sound.duck.release", scene0)),
+    bed_fade: bedFade,
     targets: {
       integrated_lufs: profile.loudness.integrated_lufs,
       tolerance_lu: profile.loudness.tolerance_lu,

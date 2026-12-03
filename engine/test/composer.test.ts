@@ -151,4 +151,22 @@ describe("compose", () => {
     });
     expect((await run(store, dir)).made).toEqual([]);
   });
+
+  it("requests a scene's ambience and marks it as a bed (M8.4s)", async () => {
+    const store = await project({ sound: { sfx: [], ambience: "whoosh" } });
+    await apply(store, [
+      { op: "set", entity: "s01", path: "/style/overrides/sound.sfx.enabled", value: true },
+    ]);
+    const dir = library(BEDS);
+    const on = await run(store, dir);
+    const made = on.made.filter((m) => m.owner === "s01");
+    expect(made).toHaveLength(1);
+    expect(assetOf(store, made[0]?.asset as string)).toMatchObject({
+      role: "sfx",
+      scene: "s01",
+      ambience: true,
+      provenance: { model: "library:whoosh_01" },
+    });
+    expect((await run(store, dir)).made).toEqual([]);
+  });
 });
