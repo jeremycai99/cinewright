@@ -306,6 +306,30 @@ describe("ambient life on a moving camera (M8.4p)", () => {
   });
 });
 
+describe("end credit (M8.4q)", () => {
+  it("puts the credit under the parody label on the end card, and nowhere else", async () => {
+    const store = await project();
+    const r = await storyboard(store, { ...BOARD, credit: "Created by Cinewright" });
+    expect(r.findings).toEqual([]);
+    const end = layersOf(store, "library.v");
+    const label = end.find((l) => l.id === "library.v.label");
+    const credit = end.find((l) => l.id === "library.v.credit");
+    expect(credit?.component.value).toBe("pixel_label");
+    expect(credit?.props.text?.value).toBe("Created by Cinewright");
+    expect(credit?.props.at?.value).toEqual({ x: 240, y: 144 });
+    expect(label?.props.at?.value).toEqual({ x: 240, y: 128 });
+    // the opening shot shows the parody label too, but not the credit
+    expect(layersOf(store, "dawn.v").some((l) => l.id === "dawn.v.label")).toBe(true);
+    expect(layersOf(store, "dawn.v").some((l) => l.id.endsWith(".credit"))).toBe(false);
+  });
+
+  it("leaves the end card as it was without a credit", async () => {
+    const store = await project();
+    await storyboard(store, BOARD);
+    expect(layersOf(store, "library.v").some((l) => l.id === "library.v.credit")).toBe(false);
+  });
+});
+
 describe("storyboard apply (M8.4h)", () => {
   it("turns two sections and three shots into sequences, scenes, layers and open voiceless lines", async () => {
     const store = await project();

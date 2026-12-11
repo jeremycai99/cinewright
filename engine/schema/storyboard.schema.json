@@ -38,6 +38,11 @@
       "minLength": 1,
       "maxLength": 76
     },
+    "credit": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 76
+    },
     "cast": {
       "type": "array",
       "minItems": 1,
