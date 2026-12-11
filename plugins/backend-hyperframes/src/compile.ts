@@ -8,6 +8,7 @@ import {
   type LayerSpec,
   layerSeed,
   type MountSpec,
+  pathIssue,
   writeComposition,
 } from "@cinewright/components";
 import {
@@ -407,6 +408,25 @@ export async function planShot(options: PlanOptions): Promise<Plan> {
           rule: "compile.missing_asset",
           message: `asset ${assetId} has no file (it is not in the project's CAS)`,
         });
+    // A pixel scene (M8.4f) needs its image's size, and its path must stay inside the image.
+    if (component === "pixel_scene" && typeof props.asset === "string" && assets[props.asset]) {
+      const size = pngSize(readFileSync(assets[props.asset] as string));
+      if (size) {
+        props = { ...props, asset_size: size };
+        const problem = pathIssue(
+          props.path as { x: number; y: number }[] | undefined,
+          props.view as { x: number; y: number } | undefined,
+          size,
+        );
+        if (problem)
+          issues.push({
+            entity: id,
+            pointer: "/props/path",
+            rule: "pixel_scene.out_of_bounds",
+            message: `layer ${id}: ${problem}`,
+          });
+      }
+    }
     const layerAssets: Record<string, string> = {};
     for (const assetId of [...named].sort()) {
       const source = assets[assetId] as string;
@@ -552,4 +572,11 @@ export async function compileShot(options: CompileOptions): Promise<Compiled> {
     spec: plan.spec,
     inputs: plan.inputs,
   };
+}
+
+/** A PNG's width and height from its header, or undefined for anything else. */
+function pngSize(bytes: Buffer): { w: number; h: number } | undefined {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  if (bytes.length < 24 || !bytes.subarray(0, 8).equals(PNG)) return undefined;
+  return { w: bytes.readUInt32BE(16), h: bytes.readUInt32BE(20) };
 }
