@@ -195,3 +195,19 @@ export function shape(kind: Kind, frame: number): [number, number][] {
       return [[0, 0]];
   }
 }
+
+/**
+ * Where an ambient field sits when the camera has moved `d` art pixels since the shot began
+ * (M8.4p): against the camera, so the particles keep their place in the world. A whole-frame
+ * field wraps (it is drawn as 2x2 tiles), so falling leaves never run out; a field tied to one
+ * spot (a chimney's smoke, a lamp's dust) slides away with it.
+ */
+export function panShift(
+  d: { x: number; y: number },
+  wrap: boolean,
+  size: { w: number; h: number } = { w: 480, h: 270 },
+): { x: number; y: number } {
+  const mod = (v: number, n: number) => ((v % n) + n) % n;
+  if (!wrap) return { x: -d.x || 0, y: -d.y || 0 };
+  return { x: -mod(d.x, size.w) || 0, y: -mod(d.y, size.h) || 0 };
+}

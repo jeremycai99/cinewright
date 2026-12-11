@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { particleAt, particles } from "../src/ambient/motion.js";
+import { panShift, particleAt, particles } from "../src/ambient/motion.js";
 import { pacing } from "../src/sprite/pacing.js";
 
 const AREA = { x: 40, y: 20, w: 200, h: 120 };
@@ -60,5 +60,15 @@ describe("walking extras (M8.4n)", () => {
     const length = 40 + 40 + Math.hypot(40, 40);
     expect(pacing(lap, 20, true).animation).toBe("walk_right");
     expect(pacing(lap, length + 20, true)).toEqual(pacing(lap, 20, true));
+  });
+});
+
+describe("ambient life that pans with the scene (M8.4p)", () => {
+  it("moves the field against the camera, wrapping a whole-frame field so it never runs out", () => {
+    expect(panShift({ x: 0, y: 0 }, true)).toEqual({ x: 0, y: 0 });
+    expect(panShift({ x: 500, y: -10 }, true)).toEqual({ x: -20, y: -260 });
+    expect(panShift({ x: 480, y: 270 }, true)).toEqual({ x: 0, y: 0 });
+    // A field in one part of the frame (a chimney's smoke) slides away with its place.
+    expect(panShift({ x: 500, y: -10 }, false)).toEqual({ x: -500, y: 10 });
   });
 });

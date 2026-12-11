@@ -62,6 +62,35 @@
     "seed": {
       "type": "integer",
       "minimum": 0
+    },
+    "pan": {
+      "description": "The scene's image and the walker's path: the field moves with the camera that follows it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset", "path"],
+      "properties": {
+        "asset": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$" },
+        "path": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "y"],
+            "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+          }
+        }
+      }
+    },
+    "pan_size": {
+      "description": "Filled in by the compiler from the pan image; never authored.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["w", "h"],
+      "properties": {
+        "w": { "type": "integer", "minimum": 1 },
+        "h": { "type": "integer", "minimum": 1 }
+      }
     }
   }
 }
