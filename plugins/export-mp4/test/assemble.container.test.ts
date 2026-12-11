@@ -114,6 +114,7 @@ async function master(store: Store, samples: number) {
     bed_fade: 0,
     targets: { integrated_lufs: -14, tolerance_lu: 1, true_peak_dbtp: -1 },
     limit_dbtp: -1.5,
+    encode_kbps: 192,
   };
   const mixed = await renderMix({
     plan,

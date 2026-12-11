@@ -39,6 +39,20 @@ export interface MixResult {
   measure: MixMeasure;
 }
 
+/**
+ * The limiter ceiling for another pass when the delivered AAC's true peak is over the target
+ * (M8.4i): the ceiling lowered by the overshoot and 0.2 dB more; null when the encode passes.
+ * A dense, bright mix (chiptune) can rise by well over the mixer's fixed encode headroom.
+ */
+export function encodeRetryCeiling(
+  ceiling: number,
+  target: number,
+  delivered: number,
+): number | null {
+  if (delivered <= target + 1e-9) return null;
+  return Math.round((ceiling - (delivered - target) - 0.2) * 100) / 100;
+}
+
 /** The mix key: the JCS hash of the plan, the render image id and the mixer version. */
 export function mixKey(plan: MixPlan, image: string): string {
   return sha256Hash({ plan, image, mixer: MIXER_VERSION });
@@ -143,11 +157,17 @@ export async function renderMix(input: {
     const premix = await measure("/mix/out/premix.wav");
     const silent = !(premix.integrated_lufs > SILENCE_LUFS);
     let gainDb = silent ? 0 : plan.targets.integrated_lufs - premix.integrated_lufs;
-    const limited = !silent && premix.true_peak_dbtp + gainDb > plan.limit_dbtp;
+    let limited = !silent && premix.true_peak_dbtp + gainDb > plan.limit_dbtp;
+    let ceiling = plan.limit_dbtp;
     const master = async (gain: number) => {
       await ffmpeg([
         "-y",
-        ...["-i", "/mix/out/premix.wav", "-af", masterChain(plan, gain, limited)],
+        ...[
+          "-i",
+          "/mix/out/premix.wav",
+          "-af",
+          masterChain({ ...plan, limit_dbtp: ceiling }, gain, limited),
+        ],
         ...["-c:a", "pcm_s24le", "-f", "s24le", "/mix/out/master.s24le"],
       ]);
       await ffmpeg([
@@ -184,6 +204,32 @@ export async function renderMix(input: {
       gainDb += shortfall;
       measured = await master(gainDb);
     }
+    // The delivered file is AAC, and its encode can raise the true peak past the target even
+    // when the master meets it (M8.4i). Encode a probe, measure it, and if it is over, limit
+    // again under a ceiling lowered by the overshoot, at most four times.
+    for (let attempt = 0; !silent && attempt < 4; attempt += 1) {
+      await ffmpeg([
+        "-y",
+        "-i",
+        "/mix/out/master.wav",
+        "-c:a",
+        "aac",
+        "-b:a",
+        `${plan.encode_kbps}k`,
+        "/mix/out/probe.m4a",
+      ]);
+      const delivered = await measure("/mix/out/probe.m4a");
+      const next = encodeRetryCeiling(
+        ceiling,
+        plan.targets.true_peak_dbtp,
+        delivered.true_peak_dbtp,
+      );
+      if (next === null) break;
+      ceiling = next;
+      limited = true;
+      measured = await master(gainDb);
+    }
+    rmSync(join(outDir, "probe.m4a"), { force: true });
     const result: MixMeasure = {
       premix,
       gain_db: Number(gainDb.toFixed(4)),

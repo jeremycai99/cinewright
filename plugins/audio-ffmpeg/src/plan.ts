@@ -7,7 +7,7 @@ import {
   type TokenTree,
 } from "@cinewright/core";
 
-export const MIXER_VERSION = "0.2.0";
+export const MIXER_VERSION = "0.3.0";
 
 /** The mixer's settings (`settings.json`, from the M4.0b and M5.1 spikes). */
 const SETTINGS = JSON.parse(readFileSync(new URL("../settings.json", import.meta.url), "utf8")) as {
@@ -59,6 +59,8 @@ export interface MixPlan {
    * encode of the delivered file raises the peak (M5.1).
    */
   limit_dbtp: number;
+  /** The delivered file's AAC bitrate, for the mixer's encode probe (M8.4i). */
+  encode_kbps: number;
 }
 
 export class MixPlanError extends Error {
@@ -195,5 +197,6 @@ export function planMix(input: {
       true_peak_dbtp: profile.loudness.true_peak_dbtp,
     },
     limit_dbtp: profile.loudness.true_peak_dbtp - SETTINGS.encode_headroom_db,
+    encode_kbps: profile.encoding?.audio_bitrate_kbps ?? 192,
   };
 }
