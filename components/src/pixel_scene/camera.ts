@@ -81,3 +81,14 @@ export function pathIssue(
   }
   return null;
 }
+
+/**
+ * The iris door's radius at fraction t of its closing (M8.4o): from a circle that just covers
+ * the frame's farthest corner from `centre` (t = 0) down to nothing (t = 1), in whole art pixels.
+ */
+export function irisRadius(t: number, centre: Point): number {
+  const far = Math.max(
+    ...[0, FRAME.w].flatMap((x) => [0, FRAME.h].map((y) => Math.hypot(x - centre.x, y - centre.y))),
+  );
+  return Math.round(Math.ceil(far) * (1 - Math.min(1, Math.max(0, t))));
+}

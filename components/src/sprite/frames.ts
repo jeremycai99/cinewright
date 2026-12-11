@@ -1,6 +1,7 @@
 /**
  * Sprite sheet arithmetic (M8.4e). A sheet is 16x32 frames: one row per animation, in
- * ANIMATIONS order, two frames per row. Feet are placed on whole art pixels.
+ * ANIMATIONS order, two frames per row. Feet are placed on whole art pixels. A ride (M8.4o) keeps
+ * the rows but may use a larger frame.
  */
 export const ANIMATIONS = [
   "idle",
@@ -21,9 +22,10 @@ export function sheetOffset(
   animation: string,
   frame: number,
   scale: number,
+  size: { w: number; h: number } = { w: FRAME_W, h: FRAME_H },
 ): { x: number; y: number } {
   const row = Math.max(0, ANIMATIONS.indexOf(animation as Animation));
-  return { x: frame === 0 ? 0 : -FRAME_W * scale, y: row === 0 ? 0 : -row * FRAME_H * scale };
+  return { x: frame === 0 ? 0 : -size.w * scale, y: row === 0 ? 0 : -row * size.h * scale };
 }
 
 /** Which of the two frames shows `elapsedMs` into the animation, swapping every `frameMs`. */
@@ -35,10 +37,11 @@ export function frameAt(elapsedMs: number, frameMs: number): number {
 export function spriteBox(
   at: { x: number; y: number },
   scale: number,
+  size: { w: number; h: number } = { w: FRAME_W, h: FRAME_H },
 ): { x: number; y: number; w: number; h: number } {
-  const x = Math.round(at.x) - FRAME_W / 2;
-  const y = Math.round(at.y) - FRAME_H;
-  return { x: x * scale, y: y * scale, w: FRAME_W * scale, h: FRAME_H * scale };
+  const x = Math.round(at.x) - Math.floor(size.w / 2);
+  const y = Math.round(at.y) - size.h;
+  return { x: x * scale, y: y * scale, w: size.w * scale, h: size.h * scale };
 }
 
 /**

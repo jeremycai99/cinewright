@@ -8,7 +8,13 @@
     "use_when": "The background of a pixel-art shot, or travelling between places by walking (the pixel pack).",
     "avoid_when": "Photos or footage (use plate), or narrated videos."
   },
-  "tokens": ["motion.duration.s", "palette.surface", "pixel.frame", "pixel.scale"],
+  "tokens": [
+    "motion.duration.s",
+    "motion.duration.l",
+    "palette.surface",
+    "pixel.frame",
+    "pixel.scale"
+  ],
   "templates": {
     "full": ["main"],
     "title_body": ["body"]
