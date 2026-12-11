@@ -160,6 +160,75 @@ describe("babble (M8.4m)", () => {
     expect(clip?.start).toBe((solved.table.lines["b01.l02"]?.start ?? -1) * 1600);
   });
 
+  it("ducks the music under babble the way it ducks under a voiced line (M8.4r)", async () => {
+    const store = await mixProject();
+    // the second line is not voiced: it babbles instead
+    await apply(store, [
+      { op: "unset", entity: "b01.l02", path: "/take" },
+      {
+        op: "insert",
+        entity: "demo",
+        path: "/assets",
+        value: {
+          id: "sfx_babble_l02",
+          hash: `sha256:${"a".repeat(64)}`,
+          media_type: "audio/wav",
+          bytes: 96044,
+          role: "sfx",
+          scene: "s01",
+          line: "b01.l02",
+          provenance: { provider: "library-audio", model: "library:babble_narrator" },
+          license: { terms: "CC0-1.0", commercial_use: true },
+          audio: { sample_rate: 48000, channels: 1, samples: 48000 },
+        },
+      },
+    ]);
+    const solved = solve(store);
+    // as in a voiceless project, where a line's hold comes from its text
+    solved.table.lines["b01.l02"] = { start: 60, end: 100, words: [] };
+    const plan = planMix({ ir: store.ir(), deliverableId: "web_landscape", pack: NEUTRAL, solved });
+    const clip = plan.clips.find((c) => c.asset === "sfx_babble_l02");
+    if (!clip) throw new Error("no babble clip");
+    const span = plan.duck.spans.find((s) => s.start === clip.start);
+    // Neutral: music bus -8 dB plus depth -12 dB, for as long as the babble plays.
+    expect(span).toEqual({ start: clip.start, end: clip.start + clip.length, gain_db: -20 });
+  });
+
+  it("does not duck under a sound effect that is not tied to a line", async () => {
+    const store = await mixProject();
+    const before = planMix({
+      ir: store.ir(),
+      deliverableId: "web_landscape",
+      pack: NEUTRAL,
+      solved: solve(store),
+    });
+    await apply(store, [
+      {
+        op: "insert",
+        entity: "demo",
+        path: "/assets",
+        value: {
+          id: "sfx_door",
+          hash: `sha256:${"b".repeat(64)}`,
+          media_type: "audio/wav",
+          bytes: 96044,
+          role: "sfx",
+          scene: "s01",
+          provenance: { provider: "library-audio", model: "library:door" },
+          license: { terms: "CC0-1.0", commercial_use: true },
+          audio: { sample_rate: 48000, channels: 1, samples: 48000 },
+        },
+      },
+    ]);
+    const after = planMix({
+      ir: store.ir(),
+      deliverableId: "web_landscape",
+      pack: NEUTRAL,
+      solved: solve(store),
+    });
+    expect(after.duck.spans).toEqual(before.duck.spans);
+  });
+
   it("plays babble only while the line types out, looping a short sound", () => {
     // 40 characters at 30 ms each, at 48 kHz.
     expect(typingSamples("x".repeat(40), 30, 48000)).toBe(57600);
