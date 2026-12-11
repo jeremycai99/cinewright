@@ -5,8 +5,9 @@ import { dialogueGeometry, portraitOffset, visibleChars, wrapText } from "./layo
 /**
  * A game-style dialogue box (M8.4d): a pixel portrait in the speaker's expression, a name tab,
  * and the line typed out in Cinewright's pixel font, all on the 480x270 art grid at the pixel
- * scale. The compiler gives the layer its line's text (`line_text`); the full text also sits in
- * a transparent span over the text area, so render checks see it.
+ * scale. The compiler gives the layer its line's text (`line_text`). The text is drawn only as
+ * pixel-font shapes: a transparent copy for render checks fails HyperFrames' text_not_painted
+ * check, and line length is checked at patch time (dialogue.too_long).
  */
 export const dialogueBox: Build = (ctx) => {
   const { root, tokens, props } = ctx;
@@ -71,13 +72,6 @@ export const dialogueBox: Build = (ctx) => {
   place(body.svg as unknown as HTMLElement, g.text.x, g.text.y);
   frame.append(body.svg);
 
-  const readable = document.createElement("span");
-  place(readable, g.text.x, g.text.y, g.box.w - (g.text.x - g.box.x) - 8 * scale);
-  readable.textContent = text;
-  readable.style.color = "transparent";
-  readable.style.fontSize = `${7 * scale}px`;
-  readable.style.lineHeight = `${g.text.lineGap}px`;
-  frame.append(readable);
   root.append(frame);
 
   const { enterMs, endMs } = ctx.timing;
