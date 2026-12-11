@@ -23,6 +23,7 @@ import { REVIEW_USAGE, review } from "./commands/review.js";
 import { SCHEMA_USAGE, schema } from "./commands/schema.js";
 import { SHOW_USAGE, show } from "./commands/show.js";
 import { STATUS_USAGE, status } from "./commands/status.js";
+import { STORYBOARD_USAGE, storyboard } from "./commands/storyboard.js";
 import { TASKS_USAGE, tasks } from "./commands/tasks.js";
 import { TIMING_USAGE, timing } from "./commands/timing.js";
 import { EXIT } from "./exit-codes.js";
@@ -50,6 +51,7 @@ const COMMANDS: Record<string, (argv: string[], io: Io) => Promise<number>> = {
   export: exportCommand,
   log,
   assets,
+  storyboard,
   doctor,
 };
 const USAGE = [
@@ -75,6 +77,7 @@ const USAGE = [
   EXPORT_USAGE,
   LOG_USAGE,
   ASSETS_USAGE,
+  STORYBOARD_USAGE,
   DOCTOR_USAGE,
 ].join("\n");
 

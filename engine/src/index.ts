@@ -216,3 +216,10 @@ export {
   doctor,
   systemProbes,
 } from "./doctor.js";
+export {
+  type Storyboard,
+  type StoryboardResult,
+  type StoryShot,
+  storyboard,
+  storyboardFindings,
+} from "./jobs/storyboard.js";

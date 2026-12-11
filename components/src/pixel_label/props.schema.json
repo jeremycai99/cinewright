@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PixelLabelProps",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["text", "at"],
+  "properties": {
+    "text": { "type": "string", "minLength": 1, "maxLength": 76 },
+    "at": {
+      "description": "The anchor point in art pixels (480x270 grid).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 480 },
+        "y": { "type": "number", "minimum": 0, "maximum": 270 }
+      }
+    },
+    "anchor": { "enum": ["left", "right", "center"] },
+    "accent": { "description": "Text in the name colour (gold).", "type": "boolean" }
+  }
+}

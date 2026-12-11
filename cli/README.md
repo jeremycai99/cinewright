@@ -38,6 +38,7 @@ cinewright export --to <dir> [--deliverable <id>]... [--image <ref>] [--plugins 
 cinewright log [--decisions | --patches | --events | --spend | --findings] [--entity <id>] [--run <id>] [--limit <n>] [--project <dir>] [--json]
 cinewright assets prune [--dry-run] [--project <dir>] [--json]
 cinewright assets add <file> --id <asset_id> --role image|sfx|music [--license <terms>] [--non-commercial] [--project <dir>] [--json]
+cinewright storyboard apply --file <storyboard.json> [--project <dir>] [--json]
 cinewright doctor [--image <ref>] [--plugins <dir>]... [--json]
 ```
 
@@ -72,6 +73,8 @@ The budget (M7.7, D17): every paid provider call is appended to `log/spend.jsonl
 `assets prune` (M8.1) removes takes no line selects, stale narration from re-takes; a selected take and one the user inserted are kept. It is the user's patch, so it is in the log and can be reverted; the bytes stay in the CAS. `--dry-run` lists only (`cli/schema/assets.schema.json`).
 
 `assets add` (M8.4b) stores a file in the project's content-addressed store and inserts an asset (`image`, `sfx` or `music`, by the file's type: `.png`, `.jpg`, `.wav`, `.mp3`) naming its hash, as the user's patch; a storyboard or a plate then refers to it by id. Its licence is `--license` (default "own work"), usable commercially unless `--non-commercial`, and its provenance names the user. An id already in use exits 4. `--json` prints `{ id, hash, bytes, media_type, revision }`.
+
+`storyboard apply` (M8.4h) writes a storyboard (`engine/schema/storyboard.schema.json`) into a project made with the `presentation` workflow and the `pixel` pack: the voiceless cast (`voiced: false`), one sequence per section, and per storyboard shot one scene and shot with a `pixel_scene` background (a view, or a walker on a path), a `sprite` per character on screen, `pixel_label`s for the PARODY tag, the clock and the parody line (first shot and end cards), and a `dialogue_box` per line, timed to an open line whose `direction` is the line's intent, for the Writer to fill. A section's `season` becomes its sequence's mood, so the music library can match it; a shot's `sfx` names are looked up in the sound library at compose. Images come from `assets add`. A storyboard that fails its schema or names a missing asset or cast member exits 3, listing each finding, and writes nothing; `--json` prints `{ status, findings, revision? }`.
 
 Assets live in the project's content-addressed store, `.cinewright/cas/`. When an asset is missing there, every command fetches it from the read-only remotes in `CINEWRIGHT_CAS_REMOTE` (comma-separated URL templates with a `{hex}` placeholder, `https:` or `file:`; e.g. `https://example.org/cas/{hex}`), tried in order. No credential is sent. A fetched object is stored only if it hashes to the requested hash and is no larger than the asset's recorded size; otherwise the command fails with `cas.remote_corrupt` or `cas.remote_oversized`. A missing asset names the remotes it tried. `uv run cinewright-eval cas-export <project> --to <dir>` writes a project's referenced assets as flat files named by hex, ready to upload to such a remote.
 

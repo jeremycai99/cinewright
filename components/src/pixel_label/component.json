@@ -1,0 +1,22 @@
+{
+  "id": "pixel_label",
+  "version": "1.0.0",
+  "name": "Pixel label",
+  "runtime": "waapi",
+  "catalog": {
+    "summary": "A small label in the pixel font on a dialogue-coloured box: a tag, a clock, a sign, an end card.",
+    "use_when": "Short on-screen text in a pixel-art shot (the pixel pack).",
+    "avoid_when": "A character's spoken line (use dialogue_box) or narrated videos."
+  },
+  "tokens": [
+    "dialogue.box.edge",
+    "dialogue.box.fill",
+    "dialogue.box.name",
+    "dialogue.box.text",
+    "pixel.scale"
+  ],
+  "templates": {
+    "full": ["main"],
+    "title_body": ["body"]
+  }
+}
