@@ -5,6 +5,7 @@ import { textWidth } from "../pixelfont/glyphs.js";
 /**
  * A small pixel label (M8.4h): text in the pixel font on a box in the dialogue colours, placed
  * on the art grid (left, right or centre anchored): the PARODY tag, the clock, an end card.
+ * The text is drawn only as pixel-font shapes (a transparent copy fails text_not_painted).
  */
 export const pixelLabel: Build = (ctx) => {
   const { root, tokens, props } = ctx;
@@ -35,13 +36,6 @@ export const pixelLabel: Build = (ctx) => {
   label.svg.style.left = `${3 * scale}px`;
   label.svg.style.top = `${2 * scale}px`;
   box.append(label.svg);
-  const readable = document.createElement("span");
-  readable.textContent = text;
-  readable.style.position = "absolute";
-  readable.style.color = "transparent";
-  readable.style.fontSize = `${7 * scale}px`;
-  readable.style.left = `${3 * scale}px`;
-  box.append(readable);
   root.append(box);
   const { enterMs, endMs } = ctx.timing;
   root.style.visibility = "hidden";
