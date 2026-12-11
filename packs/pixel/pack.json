@@ -6,7 +6,7 @@
   "description": "Pixel-art games (M8.4c): a cosy farm-game look drawn on a 480x270 art grid shown at 4x, game-style dialogue boxes, and characters who speak only in text (voiceless casts, dialogue.read). Its own pixel font draws the boxes; Fredoka is the fallback for other components.",
   "listed": false,
   "license": "Apache-2.0",
-  "aspect_classes": ["landscape", "portrait"],
+  "aspect_classes": ["landscape"],
   "fonts": [
     {
       "family": "Fredoka",
