@@ -45,6 +45,9 @@ export const pixelScene: Build = (ctx) => {
   image.style.width = `${size.w * scale}px`;
   image.style.height = `${size.h * scale}px`;
   image.style.imageRendering = "pixelated";
+  // The image is larger than the frame on purpose: the camera pans it and the frame clips it, so
+  // HyperFrames' escaped_container check (an element mostly outside its offset parent) does not apply.
+  image.setAttribute("data-layout-allow-overflow", "");
   const url = ctx.assets?.[String(props.asset)];
   if (url) {
     image.style.backgroundImage = `url("${url}")`;
