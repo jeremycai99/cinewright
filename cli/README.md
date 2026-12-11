@@ -37,6 +37,7 @@ cinewright tasks submit <id> --file <output.json> [--project <dir>]
 cinewright export --to <dir> [--deliverable <id>]... [--image <ref>] [--plugins <dir>]... [--project <dir>] [--json]
 cinewright log [--decisions | --patches | --events | --spend | --findings] [--entity <id>] [--run <id>] [--limit <n>] [--project <dir>] [--json]
 cinewright assets prune [--dry-run] [--project <dir>] [--json]
+cinewright assets add <file> --id <asset_id> --role image|sfx|music [--license <terms>] [--non-commercial] [--project <dir>] [--json]
 cinewright doctor [--image <ref>] [--plugins <dir>]... [--json]
 ```
 
@@ -69,6 +70,8 @@ The budget (M7.7, D17): every paid provider call is appended to `log/spend.jsonl
 `log` (M8.1) prints one log, newest last: `--patches` (default), `--decisions` (each with the entities its ops touch, so `--entity <shot>` finds a shot's decisions and their citations), `--events` (a run's; `--run`, default the latest), `--spend` (sums to `status`'s spent) or `--findings`. `--limit <n>` keeps the newest (`cli/schema/log.schema.json`).
 
 `assets prune` (M8.1) removes takes no line selects, stale narration from re-takes; a selected take and one the user inserted are kept. It is the user's patch, so it is in the log and can be reverted; the bytes stay in the CAS. `--dry-run` lists only (`cli/schema/assets.schema.json`).
+
+`assets add` (M8.4b) stores a file in the project's content-addressed store and inserts an asset (`image`, `sfx` or `music`, by the file's type: `.png`, `.jpg`, `.wav`, `.mp3`) naming its hash, as the user's patch; a storyboard or a plate then refers to it by id. Its licence is `--license` (default "own work"), usable commercially unless `--non-commercial`, and its provenance names the user. An id already in use exits 4. `--json` prints `{ id, hash, bytes, media_type, revision }`.
 
 Assets live in the project's content-addressed store, `.cinewright/cas/`. When an asset is missing there, every command fetches it from the read-only remotes in `CINEWRIGHT_CAS_REMOTE` (comma-separated URL templates with a `{hex}` placeholder, `https:` or `file:`; e.g. `https://example.org/cas/{hex}`), tried in order. No credential is sent. A fetched object is stored only if it hashes to the requested hash and is no larger than the asset's recorded size; otherwise the command fails with `cas.remote_corrupt` or `cas.remote_oversized`. A missing asset names the remotes it tried. `uv run cinewright-eval cas-export <project> --to <dir>` writes a project's referenced assets as flat files named by hex, ready to upload to such a remote.
 
