@@ -1,4 +1,5 @@
 import type { Build } from "../host/context.js";
+import { fullFrame } from "../pixelfont/frame.js";
 import {
   FRAME_H,
   FRAME_W,
@@ -17,6 +18,7 @@ import { cameraAt, FRAME, facing, type Point, walkerAt } from "./camera.js";
  */
 export const pixelScene: Build = (ctx) => {
   const { root, tokens, props } = ctx;
+  const stage = fullFrame(root);
   const scale = tokens.number("pixel.scale");
   const size = (props.asset_size as { w: number; h: number } | undefined) ?? FRAME;
   const view = props.view as Point | undefined;
@@ -118,5 +120,5 @@ export const pixelScene: Build = (ctx) => {
       a.pause();
     }
   }
-  root.append(frame);
+  stage.append(frame);
 };
