@@ -34,7 +34,11 @@ describe("buildSpecimen", () => {
       component,
       example,
     }));
-    for (const name of ["landscape_1080p30", "portrait_1080p30"]) {
+    // Only the profiles whose aspect class the pack lists (the pixel pack is landscape only).
+    const names = ["landscape_1080p30", "portrait_1080p30"].filter((name) =>
+      pack.manifest.aspect_classes.includes(profile(name).aspect_class),
+    );
+    for (const name of names) {
       it(`${component}: the mount spec matches the golden (${name})`, async () => {
         const out = mkdtempSync(join(tmpdir(), "cw-specimen-"));
         const result = await buildSpecimen({ pack, profile: profile(name), examples, outDir: out });
