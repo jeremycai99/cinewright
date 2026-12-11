@@ -1,7 +1,8 @@
 import type { Build } from "../host/context.js";
 import { pixelText } from "../pixelfont/draw.js";
 import { fullFrame } from "../pixelfont/frame.js";
-import { FRAME_H, FRAME_W, holdKeyframes, sheetOffset, spriteBox } from "./frames.js";
+import { FRAME_H, FRAME_W, frameAt, holdKeyframes, sheetOffset, spriteBox } from "./frames.js";
+import { pacing } from "./pacing.js";
 
 const EMOTE = { exclaim: "!", question: "?", heart: "+" } as const;
 
@@ -38,12 +39,38 @@ export const sprite: Build = (ctx) => {
 
   const { enterMs, endMs } = ctx.timing;
   const total = Math.max(endMs - enterMs, 1);
-  const swap = el.animate(holdKeyframes([0, 1], tokens.ms("pixel.frame"), total, position), {
-    delay: enterMs,
-    duration: total,
-    fill: "both",
-  });
-  swap.pause();
+  const path = props.path as { x: number; y: number }[] | undefined;
+  if (path && path.length >= 2) {
+    // A walking extra (M8.4n): paces the path at `speed`, one whole-pixel step per video frame.
+    const stepMs = ctx.frameMs(1);
+    const speed = Number(props.speed);
+    const frameMs = tokens.ms("pixel.frame");
+    const steps = Math.max(1, Math.ceil(total / stepMs));
+    const walk = (k: number): Keyframe => {
+      const now = pacing(path, (speed * k * stepMs) / 1000, props.loop === true);
+      const b = spriteBox(now.at, scale);
+      const o = sheetOffset(now.animation, frameAt(k * stepMs, frameMs), scale);
+      return { left: `${b.x}px`, top: `${b.y}px`, backgroundPosition: `${o.x}px ${o.y}px` };
+    };
+    Object.assign(el.style, walk(0));
+    const pace = el.animate(
+      holdKeyframes(
+        Array.from({ length: steps }, (_, k) => k),
+        stepMs,
+        total,
+        walk,
+      ),
+      { delay: enterMs, duration: total, fill: "both" },
+    );
+    pace.pause();
+  } else {
+    const swap = el.animate(holdKeyframes([0, 1], tokens.ms("pixel.frame"), total, position), {
+      delay: enterMs,
+      duration: total,
+      fill: "both",
+    });
+    swap.pause();
+  }
 
   const emote = props.emote as keyof typeof EMOTE | undefined;
   if (emote && emote in EMOTE) {

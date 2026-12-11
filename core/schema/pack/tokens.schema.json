@@ -138,6 +138,60 @@
           "$ref": "#/$defs/leaf",
           "x-token-type": "integer",
           "x-minimum": 1
+        },
+        "ambient": {
+          "description": "Colours of ambient life in pixel scenes (M8.4n): leaves, birds, fireflies, smoke, sparkles, dust, butterflies.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "leaf_a",
+            "leaf_b",
+            "leaf_c",
+            "bird",
+            "firefly",
+            "smoke",
+            "sparkle",
+            "dust",
+            "butterfly"
+          ],
+          "properties": {
+            "leaf_a": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            },
+            "leaf_b": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            },
+            "leaf_c": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            },
+            "bird": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            },
+            "firefly": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            },
+            "smoke": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            },
+            "sparkle": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            },
+            "dust": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            },
+            "butterfly": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            }
+          }
         }
       }
     },

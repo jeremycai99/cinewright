@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AmbientProps",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "count"],
+  "properties": {
+    "kind": {
+      "enum": ["leaves", "birds", "fireflies", "smoke", "sparkles", "dust", "butterflies"]
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 80
+    },
+    "area": {
+      "description": "Where the particles live, in art pixels (480x270 grid); the whole frame by default.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "w", "h"],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 480
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 270
+        },
+        "w": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 480
+        },
+        "h": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 270
+        }
+      }
+    },
+    "at": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 480
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 270
+        }
+      },
+      "description": "For smoke: the chimney top every puff rises from."
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

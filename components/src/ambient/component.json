@@ -1,0 +1,30 @@
+{
+  "id": "ambient",
+  "version": "1.0.0",
+  "name": "Ambient life",
+  "runtime": "waapi",
+  "catalog": {
+    "summary": "Seeded pixel particles that loop over a pixel scene: falling leaves, birds, fireflies, chimney smoke, sparkles, dust motes or butterflies.",
+    "use_when": "A pixel-art shot needs background life (the pixel pack).",
+    "avoid_when": "Narrated videos, or anything that must draw attention."
+  },
+  "tokens": [
+    "pixel.ambient.bird",
+    "pixel.ambient.butterfly",
+    "pixel.ambient.dust",
+    "pixel.ambient.firefly",
+    "pixel.ambient.leaf_a",
+    "pixel.ambient.leaf_b",
+    "pixel.ambient.leaf_c",
+    "pixel.ambient.smoke",
+    "pixel.ambient.sparkle",
+    "pixel.art_height",
+    "pixel.art_width",
+    "pixel.frame",
+    "pixel.scale"
+  ],
+  "templates": {
+    "full": ["main"],
+    "title_body": ["body"]
+  }
+}
