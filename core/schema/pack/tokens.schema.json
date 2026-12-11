@@ -106,8 +106,12 @@
       "description": "Pixel art (M8.4c): art is drawn on an art_width x art_height grid and shown at scale, nearest-neighbour. Optional: only the pixel pack defines it.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["scale", "art_width", "art_height"],
+      "required": ["scale", "art_width", "art_height", "frame"],
       "properties": {
+        "frame": {
+          "$ref": "#/$defs/leaf",
+          "x-token-type": "duration"
+        },
         "scale": {
           "$ref": "#/$defs/leaf",
           "x-token-type": "integer",

@@ -1,0 +1,21 @@
+[
+  {
+    "name": "keynote",
+    "template": "full",
+    "region": "main",
+    "duration_ms": 2000,
+    "props": {
+      "sheet": "jensen_sheet",
+      "animation": "gesture",
+      "at": { "x": 236, "y": 170 },
+      "emote": "exclaim"
+    }
+  },
+  {
+    "name": "walking",
+    "template": "full",
+    "region": "main",
+    "duration_ms": 1000,
+    "props": { "sheet": "farmer_sheet", "animation": "walk_right", "at": { "x": 120, "y": 180 } }
+  }
+]

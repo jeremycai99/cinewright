@@ -8,6 +8,7 @@ import { kineticTitle } from "./kinetic_title/index.js";
 import { lowerThird } from "./lower_third/index.js";
 import { plate } from "./plate/index.js";
 import { quoteCard } from "./quote_card/index.js";
+import { sprite } from "./sprite/index.js";
 
 /** The browser bundle (components/src/node/bundle.ts): every core component plus the host. */
 register("kinetic_title", kineticTitle);
@@ -18,6 +19,7 @@ register("lower_third", lowerThird);
 register("chart", chart);
 register("quote_card", quoteCard);
 register("dialogue_box", dialogueBox);
+register("sprite", sprite);
 register("plate", plate);
 
 declare global {
