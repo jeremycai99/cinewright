@@ -2,7 +2,13 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type DeliveryProfile, loadCatalog, loadExamples, loadPack } from "@cinewright/core";
+import {
+  type DeliveryProfile,
+  loadCatalog,
+  loadExamples,
+  loadPack,
+  resolvePackTokens,
+} from "@cinewright/core";
 import { describe, expect, it } from "vitest";
 import { catalogDir } from "../src/index.js";
 
@@ -14,15 +20,25 @@ const profile = (name: string): DeliveryProfile =>
   JSON.parse(readFileSync(join(REPO, "core/test/fixtures/profiles", `${name}.json`), "utf8"));
 
 describe("buildSpecimen", () => {
-  const pack = loadPack("neutral", [join(REPO, "packs")]);
+  const neutral = loadPack("neutral", [join(REPO, "packs")]);
+  const pixel = loadPack("pixel", [join(REPO, "packs")]);
   const catalog = loadCatalog(catalogDir);
+  const defined = resolvePackTokens(neutral, "landscape");
 
   for (const component of catalog.ids()) {
+    // A component for voiceless pixel casts reads tokens only the pixel pack defines (M8.4d).
+    const pack = (catalog.get(component)?.tokens ?? []).every((path) => path in defined)
+      ? neutral
+      : pixel;
     const examples = loadExamples(join(catalogDir, component)).map((example) => ({
       component,
       example,
     }));
-    for (const name of ["landscape_1080p30", "portrait_1080p30"]) {
+    // Only the profiles whose aspect class the pack lists (the pixel pack is landscape only).
+    const names = ["landscape_1080p30", "portrait_1080p30"].filter((name) =>
+      pack.manifest.aspect_classes.includes(profile(name).aspect_class),
+    );
+    for (const name of names) {
       it(`${component}: the mount spec matches the golden (${name})`, async () => {
         const out = mkdtempSync(join(tmpdir(), "cw-specimen-"));
         const result = await buildSpecimen({ pack, profile: profile(name), examples, outDir: out });

@@ -1,0 +1,26 @@
+{
+  "id": "dialogue_box",
+  "version": "1.0.0",
+  "name": "Dialogue box",
+  "runtime": "waapi",
+  "catalog": {
+    "summary": "A game-style dialogue box: a pixel portrait in the speaker's expression, a name tab, and the speaker's line typed out in the pixel font.",
+    "use_when": "A voiceless character speaks a line in a pixel-art scene (the pixel pack).",
+    "avoid_when": "Narrated videos or a line over 12 words (split it into two boxes)."
+  },
+  "tokens": [
+    "dialogue.box.chars_per_line",
+    "dialogue.box.edge",
+    "dialogue.box.fill",
+    "dialogue.box.hi",
+    "dialogue.box.name",
+    "dialogue.box.portrait_bg",
+    "dialogue.box.text",
+    "dialogue.box.type_per_char",
+    "pixel.scale"
+  ],
+  "templates": {
+    "full": ["main"],
+    "title_body": ["body"]
+  }
+}

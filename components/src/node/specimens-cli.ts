@@ -10,6 +10,7 @@ import {
   loadPack,
   profileRefPath,
   registryProfileNames,
+  resolvePackTokens,
 } from "@cinewright/core";
 import { catalogDir } from "../catalog-dir.js";
 import { buildSpecimen } from "./specimen.js";
@@ -60,7 +61,13 @@ export async function writeSpecimens(
       if (!pack.manifest.aspect_classes.includes(profile.aspect_class)) continue;
       const dir = join(options.out, packId, profile.id);
       mkdirSync(dir, { recursive: true });
-      const result = await buildSpecimen({ pack, profile, examples: items, outDir: dir });
+      // A component that reads tokens this pack does not define (the dialogue box under a pack
+      // with no dialogue.box group, M8.4d) is left out of this pack's specimen.
+      const defined = resolvePackTokens(pack, profile.aspect_class);
+      const fits = items.filter(({ component }) =>
+        (catalog.get(component)?.tokens ?? []).every((path) => path in defined),
+      );
+      const result = await buildSpecimen({ pack, profile, examples: fits, outDir: dir });
       const layers = result.spec.layers.map((l) => ({ id: l.id, ...l.timing }));
       writeFileSync(
         join(dir, "samples.json"),

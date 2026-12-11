@@ -1,6 +1,7 @@
 import { bulletReveal } from "./bullet_reveal/index.js";
 import { captionTrack } from "./caption_track/index.js";
 import { chart } from "./chart/index.js";
+import { dialogueBox } from "./dialogue_box/index.js";
 import { endCard } from "./end_card/index.js";
 import { mount, register } from "./host/mount.js";
 import { kineticTitle } from "./kinetic_title/index.js";
@@ -16,6 +17,7 @@ register("caption_track", captionTrack);
 register("lower_third", lowerThird);
 register("chart", chart);
 register("quote_card", quoteCard);
+register("dialogue_box", dialogueBox);
 register("plate", plate);
 
 declare global {
