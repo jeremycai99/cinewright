@@ -37,6 +37,91 @@
               "x-token-type": "duration"
             }
           }
+        },
+        "box": {
+          "description": "The game-style dialogue box (M8.4d): limits, typing speed and colours.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_words",
+            "max_lines",
+            "chars_per_line",
+            "type_per_char",
+            "fill",
+            "edge",
+            "hi",
+            "text",
+            "name",
+            "portrait_bg"
+          ],
+          "properties": {
+            "max_words": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "integer",
+              "x-minimum": 1
+            },
+            "max_lines": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "integer",
+              "x-minimum": 1
+            },
+            "chars_per_line": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "integer",
+              "x-minimum": 1
+            },
+            "type_per_char": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "duration"
+            },
+            "fill": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            },
+            "edge": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            },
+            "hi": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            },
+            "text": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            },
+            "name": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            },
+            "portrait_bg": {
+              "$ref": "#/$defs/leaf",
+              "x-token-type": "color"
+            }
+          }
+        }
+      }
+    },
+    "pixel": {
+      "description": "Pixel art (M8.4c): art is drawn on an art_width x art_height grid and shown at scale, nearest-neighbour. Optional: only the pixel pack defines it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scale", "art_width", "art_height"],
+      "properties": {
+        "scale": {
+          "$ref": "#/$defs/leaf",
+          "x-token-type": "integer",
+          "x-minimum": 1
+        },
+        "art_width": {
+          "$ref": "#/$defs/leaf",
+          "x-token-type": "integer",
+          "x-minimum": 1
+        },
+        "art_height": {
+          "$ref": "#/$defs/leaf",
+          "x-token-type": "integer",
+          "x-minimum": 1
         }
       }
     },

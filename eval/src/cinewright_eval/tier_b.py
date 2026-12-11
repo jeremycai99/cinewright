@@ -245,9 +245,13 @@ def summarise(briefs: list[Json], runs: dict[str, list[Json]]) -> Json:
 def run_tier_b(opts: TierBOptions) -> int:
     """Run the briefs; write `tier-b.json`. Exit 0 on a clean (or nightly) run, 1 when release mode
     has a failing or skipped brief, 2 when every run failed on the provider (not evaluated)."""
-    packs = pack_ids(opts.root)
     tier_b = suite_root(opts.suite) / "tier-b"
-    briefs = [b for b in load(opts.root, tier_b) if not opts.briefs or b["id"] in opts.briefs]
+    every = load(opts.root, tier_b)
+    # A pack-swap run goes to another pack the suite's briefs use (neutral and playful), not to
+    # any pack in the repository: the pixel pack is for voiceless casts, not the benchmark.
+    used = sorted({str(b["pack"]) for b in every})
+    packs = used if len(used) > 1 else pack_ids(opts.root)
+    briefs = [b for b in every if not opts.briefs or b["id"] in opts.briefs]
     planned = plan_runs(opts, briefs, packs)
     spent = 0.0
     skipped: list[str] = []
