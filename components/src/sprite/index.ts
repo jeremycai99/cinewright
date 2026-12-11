@@ -1,5 +1,6 @@
 import type { Build } from "../host/context.js";
 import { pixelText } from "../pixelfont/draw.js";
+import { fullFrame } from "../pixelfont/frame.js";
 import { FRAME_H, FRAME_W, holdKeyframes, sheetOffset, spriteBox } from "./frames.js";
 
 const EMOTE = { exclaim: "!", question: "?", heart: "+" } as const;
@@ -10,6 +11,7 @@ const EMOTE = { exclaim: "!", question: "?", heart: "+" } as const;
  */
 export const sprite: Build = (ctx) => {
   const { root, tokens, props } = ctx;
+  const stage = fullFrame(root);
   const scale = tokens.number("pixel.scale");
   const at = props.at as { x: number; y: number };
   const animation = String(props.animation ?? "idle");
@@ -32,7 +34,7 @@ export const sprite: Build = (ctx) => {
     return { backgroundPosition: `${o.x}px ${o.y}px` };
   };
   Object.assign(el.style, position(0));
-  root.append(el);
+  stage.append(el);
 
   const { enterMs, endMs } = ctx.timing;
   const total = Math.max(endMs - enterMs, 1);
@@ -58,7 +60,7 @@ export const sprite: Build = (ctx) => {
     mark.svg.style.left = `${2 * scale}px`;
     mark.svg.style.top = `${1.5 * scale}px`;
     bubble.append(mark.svg);
-    root.append(bubble);
+    stage.append(bubble);
   }
   const hold = root.animate([{ visibility: "visible" }, { visibility: "visible" }], {
     delay: enterMs,
