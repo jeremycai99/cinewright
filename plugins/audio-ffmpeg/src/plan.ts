@@ -170,6 +170,21 @@ export function planMix(input: {
       for (const asset of assets.values()) {
         if (asset.role !== "sfx" || asset.scene !== scene.id || !asset.audio) continue;
         const natural = Math.round((asset.audio.samples * rate) / asset.audio.sample_rate);
+        // Babble (M8.4m): an effect tied to a line starts with the line and lasts while its
+        // text types out, looping a shorter sound.
+        const timing = asset.line === undefined ? undefined : solved.table.lines[asset.line];
+        if (asset.line !== undefined && timing) {
+          const text = (ir.script.beats.value ?? [])
+            .flatMap((b) => b.lines.value ?? [])
+            .find((l) => l.id === asset.line)?.text?.value;
+          const perChar = tokens["dialogue.box.type_per_char"]?.value;
+          const play =
+            typeof text === "string" && typeof perChar === "number"
+              ? typingSamples(text, perChar, rate)
+              : natural;
+          place(asset, "sfx", offset + sampleOf(timing.start), play, natural < play);
+          continue;
+        }
         place(asset, "sfx", offset + sampleOf(sceneSpan.start), natural, false);
       }
     }
@@ -199,4 +214,9 @@ export function planMix(input: {
     limit_dbtp: profile.loudness.true_peak_dbtp - SETTINGS.encode_headroom_db,
     encode_kbps: profile.encoding?.audio_bitrate_kbps ?? 192,
   };
+}
+
+/** How long `text` takes to type out at `perCharMs` a character, in samples at `rate`. */
+export function typingSamples(text: string, perCharMs: number, rate: number): number {
+  return Math.round((text.length * perCharMs * rate) / 1000);
 }

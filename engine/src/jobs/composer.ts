@@ -10,6 +10,7 @@ import {
   type Finding,
   finding,
   type InlinedIr,
+  isVoiced,
   musicAsk,
   resolveEntity,
   type Sequence,
@@ -205,17 +206,27 @@ async function composeSfx(
     ...options.music.filter((p) => p.manifest.capabilities.includes("sfx.request")),
   ];
   for (const scene of sequence.scenes?.value ?? []) {
-    const names = scene.sound?.value?.sfx ?? [];
-    if (names.length === 0) continue;
-    const enabled = resolveEntity(store.ir(), scene.id, deliverable, options.pack.tokens).tokens[
-      "sound.sfx.enabled"
-    ]?.value;
-    if (enabled !== true) continue;
-    for (const name of names) {
+    const tokens = resolveEntity(store.ir(), scene.id, deliverable, options.pack.tokens).tokens;
+    if (tokens["sound.sfx.enabled"]?.value !== true) continue;
+    // A scene's own effects play at its start; babble (M8.4m) is one effect per voiceless line.
+    const wanted: { name: string; line?: string }[] = (scene.sound?.value?.sfx ?? []).map(
+      (name) => ({ name }),
+    );
+    if (tokens["dialogue.babble.enabled"]?.value === true) {
+      const lines = (ir.script.beats.value ?? []).flatMap((b) => b.lines.value ?? []);
+      for (const lineId of scene.lines?.value ?? []) {
+        const line = lines.find((l) => l.id === lineId);
+        const speaker = line?.speaker?.value;
+        const cast = (ir.cast.value ?? []).find((c) => c.id === speaker);
+        if (line && speaker && cast && !isVoiced(ir, speaker) && line.take?.value === undefined)
+          wanted.push({ name: `babble_${speaker}`, line: lineId });
+      }
+    }
+    for (const { name, line } of wanted) {
       const now = store.ir();
       const provider = routeOrThrow("sfx", now, candidates, scene.id, options);
       const providerId = provider.manifest.id;
-      const key = audioKey("sfx", { name }, providerId);
+      const key = audioKey("sfx", line === undefined ? { name } : { name, line }, providerId);
       const existing = (now.assets.value ?? []).find(
         (a) => a.role === "sfx" && a.scene === scene.id && a.provenance.request_hash === key,
       );
@@ -238,7 +249,7 @@ async function composeSfx(
         pool,
         cas,
         result,
-        { id, role: "sfx", scene: scene.id },
+        { id, role: "sfx", scene: scene.id, ...(line === undefined ? {} : { line }) },
         providerId,
         key,
       );
@@ -314,7 +325,7 @@ async function record(
   pool: PluginPool,
   cas: Cas,
   result: AudioResult,
-  base: { id: string; role: "music" | "sfx"; sequence?: string; scene?: string },
+  base: { id: string; role: "music" | "sfx"; sequence?: string; scene?: string; line?: string },
   providerId: string,
   key: string,
 ): Promise<Asset> {
