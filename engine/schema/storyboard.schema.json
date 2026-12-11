@@ -236,6 +236,9 @@
               "$ref": "#/$defs/asset"
             }
           },
+          "ambience": {
+            "$ref": "#/$defs/asset"
+          },
           "clock": {
             "type": "string",
             "minLength": 1,
