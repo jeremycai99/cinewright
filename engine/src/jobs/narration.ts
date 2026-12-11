@@ -8,6 +8,7 @@ import {
   finding,
   type InlinedIr,
   interpolateWords,
+  isVoiced,
   type Line,
   lexiconUsed,
   lineTakes,
@@ -103,6 +104,9 @@ export async function narrate(store: Store, options: NarrateOptions): Promise<Na
       if (wanted && !wanted.has(id)) continue;
       const ir = store.ir();
       const line = scriptLines(ir).find((l) => l.id === id) as Line;
+      // A voiceless character's lines are read, not heard (M8.4a): no take.
+      const speaker = line.speaker?.value;
+      if (speaker !== undefined && !isVoiced(ir, speaker)) continue;
       const ref = await narrateLine(
         store,
         ir,
