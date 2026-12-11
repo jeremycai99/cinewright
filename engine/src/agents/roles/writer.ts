@@ -25,8 +25,30 @@ const narrator = (ir: InlinedIr): string => {
  * The script (M7.5a): the beats the Writer wrote before are removed, then each beat is inserted
  * with its lines, every line spoken by the narrator (v0.1 has one, D7).
  */
+/**
+ * A storyboarded script (M8.4h): its lines were written open by `storyboard apply`, or its cast
+ * is voiceless. The Writer then only fills the text of lines that exist (M8.4k).
+ */
+function storyboarded(ir: InlinedIr): boolean {
+  const cast = (ir.cast.value ?? []) as { voiced?: boolean }[];
+  if (cast.some((c) => c.voiced === false)) return true;
+  return (ir.script.beats.value ?? []).some((b) =>
+    (b.lines.value ?? []).some((l) => (l.text as { state?: string } | undefined)?.state === "open"),
+  );
+}
+
 export const writerToPatch: ToPatch = (_role, output, ir) => {
   const out = output as WriterOutput;
+  if (storyboarded(ir)) {
+    const ids = new Set(
+      (ir.script.beats.value ?? []).flatMap((b) => (b.lines.value ?? []).map((l) => l.id)),
+    );
+    return out.beats.flatMap((beat) =>
+      beat.lines
+        .filter((l) => ids.has(l.id))
+        .map((l): Op => ({ op: "set", entity: l.id, path: "/text", value: l.text })),
+    );
+  }
   const speaker = narrator(ir);
   const ops: Op[] = (ir.script.beats.value ?? []).map((b) => ({ op: "remove", entity: b.id }));
   for (const beat of out.beats)

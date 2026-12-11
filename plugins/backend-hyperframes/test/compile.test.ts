@@ -286,3 +286,138 @@ describe("dialogue lines (M8.4d)", () => {
     );
   });
 });
+
+describe("pixel scene backgrounds that are not PNG (M8.4k, final review)", () => {
+  /** A JPEG header: SOI, then a baseline SOF0 frame of `w`×`h`. */
+  const jpeg = (w: number, h: number) =>
+    Buffer.from([
+      0xff,
+      0xd8,
+      0xff,
+      0xe0,
+      0x00,
+      0x04,
+      0x00,
+      0x00,
+      0xff,
+      0xc0,
+      0x00,
+      0x11,
+      0x08,
+      h >> 8,
+      h & 255,
+      w >> 8,
+      w & 255,
+      0x03,
+    ]);
+
+  async function compileScene(bytes: Buffer | string) {
+    const store = await reference([
+      {
+        op: "insert",
+        entity: "s03.sh01",
+        path: "/layers",
+        value: {
+          id: "s03.sh01.scene",
+          component: "pixel_scene",
+          props: {
+            asset: "dr_lin_sheet_front",
+            path: [
+              { x: 10, y: 10 },
+              { x: 900, y: 10 },
+            ],
+          },
+          layout: { landscape: { region: "body" }, portrait: { region: "body" } },
+        },
+      },
+    ]);
+    await store.apply({
+      base_revision: store.revision(),
+      author: USER,
+      mode: "apply",
+      reason: "switch pack",
+      ops: [{ op: "set", entity: "demo", path: "/style/pack", value: "pixel" }],
+    });
+    await store.pinPack(pack("pixel"), USER);
+    const ir = store.ir();
+    const hash = (ir.assets.value ?? []).find((a) => a.id === "dr_lin_sheet_front")?.hash as string;
+    const cas = new Cas(store.dir);
+    mkdirSync(dirname(cas.pathOf(hash)), { recursive: true });
+    writeFileSync(cas.pathOf(hash), bytes);
+    return compileShot({
+      ir,
+      shotId: "s03.sh01",
+      deliverableId: "web_landscape",
+      pack: pack("pixel"),
+      catalog: catalog(),
+      timing: timing(),
+      assets: projectAssets(ir, store.dir),
+      outDir: tempDir(),
+    }).then(
+      () => [],
+      (e) => compileError(e),
+    );
+  }
+
+  it("reads a JPEG's size, so a path off its edge is still pixel_scene.out_of_bounds", async () => {
+    expect(await compileScene(jpeg(480, 270))).toContainEqual(
+      expect.objectContaining({ entity: "s03.sh01.scene", rule: "pixel_scene.out_of_bounds" }),
+    );
+  });
+
+  it("refuses an image whose size it cannot read with pixel_scene.unknown_size", async () => {
+    expect(await compileScene("not an image")).toContainEqual(
+      expect.objectContaining({ entity: "s03.sh01.scene", rule: "pixel_scene.unknown_size" }),
+    );
+  });
+});
+
+describe("characters the pixel font cannot draw (M8.4k, final review)", () => {
+  const label = (text: string) => ({
+    op: "insert",
+    entity: "s03.sh01",
+    path: "/layers",
+    value: {
+      id: "s03.sh01.label",
+      component: "pixel_label",
+      props: { text, at: { x: 4, y: 4 } },
+      layout: { landscape: { region: "body" }, portrait: { region: "body" } },
+    },
+  });
+  const line = (text: string) => [
+    { op: "set", entity: "b01.l01", path: "/text", value: text },
+    {
+      op: "insert",
+      entity: "s03.sh01",
+      path: "/layers",
+      value: {
+        id: "s03.sh01.box",
+        component: "dialogue_box",
+        props: {
+          speaker: "Jensen",
+          portrait: "jensen_portrait",
+          expression: "wow",
+          line: "b01.l01",
+        },
+        layout: { landscape: { region: "body" }, portrait: { region: "body" } },
+      },
+    },
+  ];
+  const errors = (extraOps: Record<string, unknown>[]) =>
+    compile("web_landscape", { packId: "pixel", extraOps }).then(
+      () => [],
+      (e) => compileError(e),
+    );
+
+  it("refuses a dialogue line with an em dash with pixel.unsupported_char", async () => {
+    expect(await errors(line("Huge speedup — incoming."))).toContainEqual(
+      expect.objectContaining({ entity: "b01.l01", rule: "pixel.unsupported_char" }),
+    );
+  });
+
+  it("refuses a pixel label with an accented letter with pixel.unsupported_char", async () => {
+    expect(await errors([label("Café")])).toContainEqual(
+      expect.objectContaining({ entity: "s03.sh01.label", rule: "pixel.unsupported_char" }),
+    );
+  });
+});

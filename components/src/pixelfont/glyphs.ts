@@ -56,6 +56,11 @@ export const GLYPHS: Readonly<Record<string, string>> = {
   " ": "...................................",
 };
 
+/** The characters of `text` the font has no glyph for (drawn as "?"), each once, in order. */
+export function unsupportedChars(text: string): string[] {
+  return [...new Set([...text.toUpperCase()].filter((ch) => !(ch in GLYPHS)))];
+}
+
 /** The width of `text` in art pixels: 6 per character, less the last gap. */
 export function textWidth(text: string): number {
   return text.length === 0 ? 0 : text.length * 6 - 1;
