@@ -186,6 +186,10 @@ export interface Asset {
   take?: Id2;
   sequence?: Id3;
   scene?: Id4;
+  /**
+   * An ambience bed: loops under its whole scene (SFX only, M8.4s).
+   */
+  ambience?: boolean;
   provenance: Provenance;
   license: License;
   audio?: AudioInfo;
@@ -1233,6 +1237,10 @@ export interface Transition {
 export interface SceneSound {
   music_cue?: string;
   sfx: string[];
+  /**
+   * A sound that loops quietly under the whole scene (M8.4s).
+   */
+  ambience?: string;
   duck_under_vo_db?: number;
 }
 /**

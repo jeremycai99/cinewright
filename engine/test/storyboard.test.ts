@@ -306,6 +306,20 @@ describe("ambient life on a moving camera (M8.4p)", () => {
   });
 });
 
+describe("ambience (M8.4s)", () => {
+  it("gives a shot's scene its ambience bed next to its effects", async () => {
+    const store = await project();
+    const shots = BOARD.shots.map((sh, i) => (i === 1 ? { ...sh, ambience: "birds" } : sh));
+    const r = await storyboard(store, { ...BOARD, shots });
+    expect(r.findings).toEqual([]);
+    const id = BOARD.shots[1]?.id;
+    const scene = (store.ir().sequences.value ?? [])
+      .flatMap((q) => q.scenes?.value ?? [])
+      .find((sc) => sc.id === id);
+    expect(scene?.sound?.value?.ambience).toBe("birds");
+  });
+});
+
 describe("end credit (M8.4q)", () => {
   it("puts the credit under the parody label on the end card, and nowhere else", async () => {
     const store = await project();

@@ -36,6 +36,13 @@ export function premixGraph(plan: MixPlan): { inputs: string[]; filter: string }
         `afade=t=out:start_sample=${clip.length - plan.bed_fade}:nb_samples=${plan.bed_fade}`,
       );
     }
+    if (clip.fade !== undefined && clip.fade > 0) {
+      // M8.4s: an ambience bed fades in and out at its scene's cuts.
+      chain.push(
+        `afade=t=in:start_sample=0:nb_samples=${clip.fade}`,
+        `afade=t=out:start_sample=${clip.length - clip.fade}:nb_samples=${clip.fade}`,
+      );
+    }
     if (clip.bus === "sfx") chain.push(`volume=${plan.buses.sfx_db}dB:precision=double`);
     if (clip.start > 0) chain.push(`adelay=delays=${clip.start}S:all=1`);
     chain.push(`apad=whole_len=${plan.length}`, `atrim=end_sample=${plan.length}`);

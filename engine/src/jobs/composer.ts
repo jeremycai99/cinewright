@@ -209,9 +209,12 @@ async function composeSfx(
     const tokens = resolveEntity(store.ir(), scene.id, deliverable, options.pack.tokens).tokens;
     if (tokens["sound.sfx.enabled"]?.value !== true) continue;
     // A scene's own effects play at its start; babble (M8.4m) is one effect per voiceless line.
-    const wanted: { name: string; line?: string }[] = (scene.sound?.value?.sfx ?? []).map(
-      (name) => ({ name }),
-    );
+    const wanted: { name: string; line?: string; ambience?: true }[] = (
+      scene.sound?.value?.sfx ?? []
+    ).map((name) => ({ name }));
+    // M8.4s: the scene's ambience bed, looped under the whole scene by the mixer.
+    const ambience = scene.sound?.value?.ambience;
+    if (ambience) wanted.push({ name: ambience, ambience: true });
     if (tokens["dialogue.babble.enabled"]?.value === true) {
       const lines = (ir.script.beats.value ?? []).flatMap((b) => b.lines.value ?? []);
       for (const lineId of scene.lines?.value ?? []) {
@@ -222,11 +225,15 @@ async function composeSfx(
           wanted.push({ name: `babble_${speaker}`, line: lineId });
       }
     }
-    for (const { name, line } of wanted) {
+    for (const { name, line, ambience: bed } of wanted) {
       const now = store.ir();
       const provider = routeOrThrow("sfx", now, candidates, scene.id, options);
       const providerId = provider.manifest.id;
-      const key = audioKey("sfx", line === undefined ? { name } : { name, line }, providerId);
+      const key = audioKey(
+        "sfx",
+        line !== undefined ? { name, line } : bed ? { name, ambience: true } : { name },
+        providerId,
+      );
       const existing = (now.assets.value ?? []).find(
         (a) => a.role === "sfx" && a.scene === scene.id && a.provenance.request_hash === key,
       );
@@ -249,7 +256,13 @@ async function composeSfx(
         pool,
         cas,
         result,
-        { id, role: "sfx", scene: scene.id, ...(line === undefined ? {} : { line }) },
+        {
+          id,
+          role: "sfx",
+          scene: scene.id,
+          ...(line === undefined ? {} : { line }),
+          ...(bed ? { ambience: true } : {}),
+        },
         providerId,
         key,
       );

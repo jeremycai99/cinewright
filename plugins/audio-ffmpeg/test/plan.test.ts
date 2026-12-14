@@ -234,3 +234,54 @@ describe("babble (M8.4m)", () => {
     expect(typingSamples("x".repeat(40), 30, 48000)).toBe(57600);
   });
 });
+
+describe("ambience (M8.4s)", () => {
+  it("loops a scene's ambience for the whole scene, fading in and out, without ducking", async () => {
+    const store = await mixProject();
+    const before = planMix({
+      ir: store.ir(),
+      deliverableId: "web_landscape",
+      pack: NEUTRAL,
+      solved: solve(store),
+    });
+    await apply(store, [
+      {
+        op: "insert",
+        entity: "demo",
+        path: "/assets",
+        value: {
+          id: "sfx_birds",
+          hash: `sha256:${"c".repeat(64)}`,
+          media_type: "audio/wav",
+          bytes: 96044,
+          role: "sfx",
+          scene: "s01",
+          ambience: true,
+          provenance: { provider: "library-audio", model: "library:birds" },
+          license: { terms: "CC0-1.0", commercial_use: true },
+          audio: { sample_rate: 48000, channels: 1, samples: 24000 },
+        },
+      },
+    ]);
+    const solved = solve(store);
+    const plan = planMix({ ir: store.ir(), deliverableId: "web_landscape", pack: NEUTRAL, solved });
+    const clip = plan.clips.find((c) => c.asset === "sfx_birds");
+    const span = solved.scenes.s01;
+    const seq = solved.sequences.seq_a;
+    if (!clip || !span || !seq) throw new Error("missing");
+    const at = (frame: number) => (frame * 48000) / 30;
+    expect(clip.bus).toBe("sfx");
+    expect(clip.start).toBe(Math.floor(at(seq.start + span.start)));
+    expect(clip.length).toBe(Math.floor(at(seq.start + span.end)) - clip.start);
+    expect(clip.loop).toBe(true);
+    expect(clip.fade).toBe(plan.bed_fade);
+    expect(plan.duck.spans).toEqual(before.duck.spans);
+    const { filter } = premixGraph(plan);
+    const i = plan.clips.indexOf(clip);
+    const chain = filter.split(";").find((part) => part.startsWith(`[${i}:a]`)) ?? "";
+    expect(chain).toContain(`afade=t=in:start_sample=0:nb_samples=${plan.bed_fade}`);
+    expect(chain).toContain(
+      `afade=t=out:start_sample=${clip.length - plan.bed_fade}:nb_samples=${plan.bed_fade}`,
+    );
+  });
+});

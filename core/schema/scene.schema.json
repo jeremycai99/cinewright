@@ -237,6 +237,11 @@
             "minLength": 1
           }
         },
+        "ambience": {
+          "description": "A sound that loops quietly under the whole scene (M8.4s).",
+          "type": "string",
+          "minLength": 1
+        },
         "duck_under_vo_db": {
           "type": "number",
           "maximum": 0
