@@ -47,14 +47,24 @@ function rate(r: string | undefined): number {
   return n && d ? n / d : 0;
 }
 
-/** The nominal rate: the average snapped to the nearest standard rate if within 1%, else the average as a rational. */
-function nominal(avg: string | undefined, raw: string | undefined): string {
-  const a = rate(avg) || rate(raw);
-  if (!a) throw new FootageError("unreadable", "the video stream has no frame rate");
-  const off = (s: string) => Math.abs(rate(s) - a) / rate(s);
+/**
+ * The rate to cut at. A constant-rate source keeps its exact `r_frame_rate`. A variable-rate one
+ * (average more than 0.1% off `r_frame_rate`, as phones report a tick rate there) uses its average,
+ * snapped to the nearest standard rate if within 1%, else to 1/1000 fps.
+ */
+export function nominalRate(
+  avg: string | undefined,
+  raw: string | undefined,
+): { fps: string; vfr: boolean } {
+  const a = rate(avg);
+  const r = rate(raw);
+  if (!a && !r) throw new FootageError("unreadable", "the video stream has no frame rate");
+  const vfr = a > 0 && r > 0 && Math.abs(a - r) / r > 0.001;
+  if (!vfr && r > 0) return { fps: raw as string, vfr };
+  const measured = a || r;
+  const off = (s: string) => Math.abs(rate(s) - measured) / rate(s);
   const std = [...STANDARD].sort((x, y) => off(x) - off(y))[0] as string;
-  if (off(std) < 0.01) return std;
-  return `${Math.round(a * 1000)}/1000`;
+  return { fps: off(std) < 0.01 ? std : `${Math.round(measured * 1000)}/1000`, vfr };
 }
 
 interface Probed {
@@ -98,14 +108,13 @@ export async function probe(video: string, image: string): Promise<SourceInfo> {
   const duration = Number(p.format?.duration);
   if (!Number.isFinite(duration) || duration <= 0)
     throw new FootageError("unreadable", `${video} has no duration`);
-  const avg = rate(v.avg_frame_rate);
-  const raw = rate(v.r_frame_rate);
+  const nominal = nominalRate(v.avg_frame_rate, v.r_frame_rate);
   return {
     path: video,
     sha256: await sha256File(video),
     duration_us: Math.round(duration * 1e6),
-    fps: nominal(v.avg_frame_rate, v.r_frame_rate),
-    vfr: avg > 0 && raw > 0 && Math.abs(avg - raw) / raw > 0.001,
+    fps: nominal.fps,
+    vfr: nominal.vfr,
     sample_rate: a ? Number(a.sample_rate) : 48_000,
     channels: a?.channels ?? 0,
     has_audio: a !== undefined,

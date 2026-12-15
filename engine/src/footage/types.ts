@@ -76,7 +76,7 @@ export interface FootageSettings {
   pad: { lead_ms: number; tail_ms: number };
   cut: { min_ms: number };
   join: { fade_ms: number };
-  energy: { window_ms: number };
+  energy: { window_ms: number; speech_drop_db: number; min_sound_ms: number };
   take: {
     utterance_gap_ms: number;
     open_words: number;

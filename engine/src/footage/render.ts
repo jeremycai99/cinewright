@@ -1,4 +1,4 @@
-import { existsSync, renameSync, rmSync } from "node:fs";
+import { existsSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { keptRanges } from "./cutlist.js";
 import { renderTool } from "./media.js";
@@ -37,22 +37,24 @@ export function segments(kept: readonly Region[], fps: string, sampleRate: numbe
 }
 
 /**
- * The FFmpeg arguments for a cut: per segment `trim`/`atrim` (with an `fps` pass first for VFR
- * sources), a `join.fade_ms` fade at every join (none at the very start or end), `concat`, then the
+ * The FFmpeg arguments and filter graph for a cut: every source retimed to its nominal rate
+ * (`fps`), then per segment `trim`/`atrim`, a `join.fade_ms` fade at every join (none at the very start or end), `concat`, then the
  * `encode` settings (or `preview`), single-threaded and bit-exact for reproducible output.
  */
 export function ffmpegArgs(o: {
   input: string;
   output: string;
+  /** Where FFmpeg reads the filter graph: a long cut list overflows a command-line argument. */
+  graphPath: string;
   info: SourceInfo;
   segments: readonly Segment[];
   s: FootageSettings;
   preview: boolean;
-}): string[] {
+}): { args: string[]; graph: string } {
   const n = o.segments.length;
   const fade = o.s.join.fade_ms / 1000;
   const parts: string[] = [
-    `[0:v]${o.info.vfr ? `fps=${o.info.fps},` : ""}split=${n}${o.segments.map((_, i) => `[sv${i}]`).join("")}`,
+    `[0:v]fps=${o.info.fps},split=${n}${o.segments.map((_, i) => `[sv${i}]`).join("")}`,
     `[0:a]asplit=${n}${o.segments.map((_, i) => `[sa${i}]`).join("")}`,
   ];
   o.segments.forEach((g, i) => {
@@ -75,9 +77,10 @@ export function ffmpegArgs(o: {
     `[cv]null${scale}[v]`,
   );
   const e = o.s.encode;
-  return [
+  const graph = parts.join(";");
+  const args = [
     ...["-nostdin", "-v", "error", "-y", "-filter_threads", "1", "-i", o.input],
-    ...["-filter_complex", parts.join(";"), "-map", "[v]", "-map", "[a]"],
+    ...["-filter_complex_script", o.graphPath, "-map", "[v]", "-map", "[a]"],
     ...["-c:v", e.codec, "-preset", o.preview ? o.s.preview.preset : e.preset],
     ...[
       "-crf",
@@ -109,6 +112,12 @@ export function ffmpegArgs(o: {
     ],
     ...["-movflags", "+faststart", "-f", "mp4", o.output],
   ];
+  return { args, graph };
+}
+
+/** The render's time limit: 10 minutes, or 200 ms per kept frame (slow single-threaded emulated encodes), whichever is longer. */
+export function renderTimeoutMs(frames: number): number {
+  return Math.max(600_000, 120_000 + frames * 200);
 }
 
 /**
@@ -129,20 +138,27 @@ export async function renderCut(o: {
     throw new FootageError("render_failed", "the cut list keeps nothing to render");
   const tmpName = `.${basename(o.out)}.partial`;
   const tmp = `${dirname(o.out)}/${tmpName}`;
+  const graphName = `.${basename(o.out)}.graph`;
+  const graphFile = `${dirname(o.out)}/${graphName}`;
   try {
+    const { args, graph } = ffmpegArgs({
+      input: `/x/in/${basename(o.video)}`,
+      output: `/x/out/${tmpName}`,
+      graphPath: `/x/out/${graphName}`,
+      info: o.info,
+      segments: segs,
+      s: o.s,
+      preview: o.preview,
+    });
+    writeFileSync(graphFile, graph);
+    const frames = segs.reduce((n, g) => n + g.end_frame - g.start_frame, 0);
     const r = await renderTool({
       image: o.image,
       entrypoint: "ffmpeg",
       inDir: dirname(o.video),
       outDir: dirname(o.out),
-      args: ffmpegArgs({
-        input: `/x/in/${basename(o.video)}`,
-        output: `/x/out/${tmpName}`,
-        info: o.info,
-        segments: segs,
-        s: o.s,
-        preview: o.preview,
-      }),
+      args,
+      timeoutMs: renderTimeoutMs(frames),
     });
     if (r.timedOut) throw new FootageError("render_failed", "ffmpeg ran past its time limit");
     if (r.code !== 0)
@@ -153,5 +169,6 @@ export async function renderCut(o: {
     renameSync(tmp, o.out);
   } finally {
     if (existsSync(tmp)) rmSync(tmp, { force: true });
+    if (existsSync(graphFile)) rmSync(graphFile, { force: true });
   }
 }

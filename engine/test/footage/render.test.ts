@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ffmpegArgs, segments } from "../../src/footage/render.js";
+import { ffmpegArgs, renderTimeoutMs, segments } from "../../src/footage/render.js";
 import { footageSettings } from "../../src/footage/settings.js";
 import type { SourceInfo } from "../../src/footage/types.js";
 
@@ -14,7 +14,6 @@ const INFO: SourceInfo = {
   channels: 2,
   has_audio: true,
 };
-const graph = (args: string[]) => args[args.indexOf("-filter_complex") + 1] as string;
 
 describe("segments", () => {
   it("segments snap to whole frames and derive samples from frames", () => {
@@ -50,24 +49,23 @@ describe("ffmpegArgs", () => {
     INFO.fps,
     INFO.sample_rate,
   );
-  const args = ffmpegArgs({
+  const base = {
     input: "/x/in/talk.mp4",
     output: "/x/out/t.mp4",
-    info: INFO,
+    graphPath: "/x/out/.t.graph",
     segments: segs,
     s: S,
-    preview: false,
-  });
+  };
+  const { args, graph } = ffmpegArgs({ ...base, info: INFO, preview: false });
 
   it("no fade-in on the first segment, no fade-out on the last", () => {
-    const parts = graph(args).split(";");
-    const audio = parts.filter((p) => p.includes("atrim"));
+    const audio = graph.split(";").filter((p) => p.includes("atrim"));
     expect(audio).toHaveLength(3);
     expect(audio[0]).not.toContain("afade=t=in");
     expect(audio[0]).toContain("afade=t=out");
     expect(audio[1]).toContain("afade=t=in:d=0.008");
     expect(audio[2]).not.toContain("afade=t=out");
-    expect(graph(args)).toContain("concat=n=3:v=1:a=1");
+    expect(graph).toContain("concat=n=3:v=1:a=1");
   });
 
   it("encodes with the footage settings, bit-exact and without metadata", () => {
@@ -89,29 +87,28 @@ describe("ffmpegArgs", () => {
     expect(args.at(-1)).toBe("/x/out/t.mp4");
   });
 
-  it("a VFR source gets an fps filter", () => {
-    const vfr = ffmpegArgs({
-      input: "i",
-      output: "o",
-      info: { ...INFO, vfr: true },
-      segments: segs,
-      s: S,
-      preview: false,
-    });
-    expect(graph(vfr)).toContain("fps=30000/1001");
-    expect(graph(args)).not.toContain("fps=");
+  it("I2: the filter graph goes in a script file, not on the command line", () => {
+    expect(args).toEqual(expect.arrayContaining(["-filter_complex_script", "/x/out/.t.graph"]));
+    expect(args).not.toContain("-filter_complex");
+    expect(args.join(" ")).not.toContain("atrim");
+  });
+
+  it("I1: every source is retimed to its nominal rate before cutting", () => {
+    expect(graph).toContain("fps=30000/1001");
+    const vfr = ffmpegArgs({ ...base, info: { ...INFO, vfr: true }, preview: false });
+    expect(vfr.graph).toContain("fps=30000/1001");
   });
 
   it("preview scales to 540 and uses the preview encoder", () => {
-    const p = ffmpegArgs({
-      input: "i",
-      output: "o",
-      info: INFO,
-      segments: segs,
-      s: S,
-      preview: true,
-    });
-    expect(graph(p)).toContain("scale=-2:540");
-    expect(p).toEqual(expect.arrayContaining(["-preset", "veryfast", "-crf", "28"]));
+    const p = ffmpegArgs({ ...base, info: INFO, preview: true });
+    expect(p.graph).toContain("scale=-2:540");
+    expect(p.args).toEqual(expect.arrayContaining(["-preset", "veryfast", "-crf", "28"]));
+  });
+});
+
+describe("renderTimeoutMs", () => {
+  it("I3: the render time limit grows with the frames kept", () => {
+    expect(renderTimeoutMs(100)).toBeGreaterThanOrEqual(600_000);
+    expect(renderTimeoutMs(108_000)).toBeGreaterThanOrEqual(6 * 3_600_000); // an hour at 30 fps
   });
 });

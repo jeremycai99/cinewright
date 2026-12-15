@@ -8,12 +8,12 @@ export {
 } from "./clean.js";
 export { keptRanges, readCutList, setRemoval, validateCutList, writeCutList } from "./cutlist.js";
 export { quietestPoint, rmsEnvelope } from "./energy.js";
-export { extractAudio, probe, renderTool, sha256File } from "./media.js";
+export { extractAudio, nominalRate, probe, renderTool, sha256File } from "./media.js";
 export { normWords } from "./normalize.js";
-export { ffmpegArgs, renderCut, type Segment, segments } from "./render.js";
+export { ffmpegArgs, renderCut, renderTimeoutMs, type Segment, segments } from "./render.js";
 export { formatReport, timecode } from "./report.js";
 export { footageSettings, settingsHash } from "./settings.js";
-export { silenceRemovals, speechRegions } from "./silence.js";
+export { flagSound, silenceRemovals, speechRegions } from "./silence.js";
 export {
   mergeRemovals,
   parseScript,
@@ -26,6 +26,7 @@ export {
 export {
   type AudioTranscript,
   cachedWords,
+  sttTimeoutMs,
   type TranscribeAudioOptions,
   transcribeAudio,
 } from "./transcript.js";

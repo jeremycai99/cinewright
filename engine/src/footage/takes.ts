@@ -72,12 +72,6 @@ function quote(u: Utterance): string {
     .join(" ")}…"`;
 }
 
-function contains(words: readonly string[], phrase: readonly string[]): boolean {
-  for (let i = 0; i + phrase.length <= words.length; i++)
-    if (phrase.every((p, k) => words[i + k] === p)) return true;
-  return false;
-}
-
 /** Overlapping or touching removals become one: the lower confidence, evidence joined with "; ". */
 export function mergeRemovals(rs: Removal[]): Removal[] {
   const out: Removal[] = [];
@@ -113,11 +107,46 @@ function retake(
 }
 
 /**
+ * The restart phrase that marks A as a flub: a phrase of two or more words that A ends with
+ * ("…sorry, let me start again"), or speech between A and B made only of restart phrases (at most
+ * one other word). A lone "again" or "cut" inside a sentence, or inside real speech, is no cue.
+ */
+function restartCue(
+  a: readonly string[],
+  between: readonly string[],
+  phrases: readonly string[][],
+  names: readonly string[],
+): string | undefined {
+  const k = phrases.findIndex(
+    (p) => p.length >= 2 && p.every((w, i) => a[a.length - p.length + i] === w),
+  );
+  if (k >= 0) return names[k];
+  if (between.length === 0) return undefined;
+  let rest = [...between];
+  let found: string | undefined;
+  const order = phrases
+    .map((_, i) => i)
+    .sort((x, y) => (phrases[y]?.length ?? 0) - (phrases[x]?.length ?? 0));
+  for (const i of order) {
+    const p = phrases[i] as string[];
+    if (p.length === 0) continue;
+    for (let at = 0; at + p.length <= rest.length; ) {
+      if (p.every((w, q) => rest[at + q] === w)) {
+        rest = [...rest.slice(0, at), ...rest.slice(at + p.length)];
+        found ??= names[i];
+      } else at++;
+    }
+  }
+  return found !== undefined && rest.length <= 1 ? found : undefined;
+}
+
+/**
  * Failed takes without a script. Utterance B restarts the latest earlier A that began within
  * `take.window_ms` and whose opening (`take.open_words`, at least 2) matches B's with similarity
- * ≥ `take.open_similarity`; [A.start, B.start) is removed. It is `high` when a restart phrase ends
- * A or comes between them, or when A agrees with B's start over A's length (≥ `take.high_similarity`),
- * unless more than two other utterances lie between them; otherwise `medium`.
+ * ≥ `take.open_similarity`; [A.start, B.start) is removed. It is `high` when a restart cue marks A
+ * (restartCue), when B repeats A exactly, or when A breaks off unfinished (no `.?!`) and agrees with
+ * B's start over its length (≥ `take.high_similarity`) — unless more than two other utterances lie
+ * between them. Anything else (two finished sentences that start alike) is `medium`, for review.
  */
 export function unscriptedRetakes(
   us: readonly Utterance[],
@@ -138,12 +167,10 @@ export function unscriptedRetakes(
       const between = words
         .filter((w) => w.start_us >= a.end_us && w.end_us <= b.start_us)
         .flatMap((w) => normWords(w.text));
-      const tail = a.norm.slice(-4);
-      const phrase = s.take.restart_phrases.find((_, k) => {
-        const p = phrases[k] as string[];
-        return p.length > 0 && (contains(tail, p) || contains(between, p));
-      });
-      const strong = phrase !== undefined || full >= s.take.high_similarity;
+      const phrase = restartCue(a.norm, between, phrases, s.take.restart_phrases);
+      const finished = /[.?!]["')\]]*$/.test(a.words.at(-1)?.text ?? "");
+      const exact = a.norm.join(" ") === b.norm.join(" ");
+      const strong = phrase !== undefined || exact || (!finished && full >= s.take.high_similarity);
       const confidence = strong && j - i - 1 <= MAX_BETWEEN ? "high" : "medium";
       const evidence = `restarted: ${quote(a)} → ${quote(b)} (similarity ${full.toFixed(2)})${
         phrase === undefined ? "" : ` after "${phrase}"`
@@ -169,7 +196,8 @@ interface Attempt {
  * attempt when it opens like its line or follows another line; else it extends the attempt. Per
  * line the last complete attempt (coverage ≥ `take.complete_coverage`) is kept — the last attempt
  * when none is complete, with a note — and every other attempt is removed up to the next attempt at
- * that line or the next other line's speech, whichever is first. Unmatched speech outside a
+ * that line or the next other line's speech, whichever is first: `high` for attempts before the kept
+ * one, `medium` (for review) for any after it, which may be an ad-lib rather than a flub. Unmatched speech outside a
  * removal and lines never attempted are notes.
  */
 export function scriptedRetakes(
@@ -263,7 +291,7 @@ export function scriptedRetakes(
         retake(
           startOf(a.first),
           end,
-          "high",
+          k > keep ? "medium" : "high",
           `line ${line + 1}: a later take was kept (${quote(us[a.first] as Utterance)})`,
         ),
       );
