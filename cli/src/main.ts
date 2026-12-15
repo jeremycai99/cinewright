@@ -11,6 +11,7 @@ import { COMPONENTS_USAGE, components } from "./commands/components.js";
 import { COMPOSE_USAGE, compose } from "./commands/compose.js";
 import { DOCTOR_USAGE, doctor } from "./commands/doctor.js";
 import { EXPORT_USAGE, exportCommand } from "./commands/export.js";
+import { FOOTAGE_USAGE, footage } from "./commands/footage.js";
 import { INIT_USAGE, init } from "./commands/init.js";
 import { LOG_USAGE, log } from "./commands/log.js";
 import { MIX_USAGE, mix } from "./commands/mix.js";
@@ -53,6 +54,7 @@ const COMMANDS: Record<string, (argv: string[], io: Io) => Promise<number>> = {
   assets,
   storyboard,
   doctor,
+  footage,
 };
 const USAGE = [
   `cinewright ${VERSION}`,
@@ -79,6 +81,7 @@ const USAGE = [
   ASSETS_USAGE,
   STORYBOARD_USAGE,
   DOCTOR_USAGE,
+  FOOTAGE_USAGE,
 ].join("\n");
 
 /** Run one CLI invocation and return its exit code (cli/README.md). */
