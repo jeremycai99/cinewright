@@ -79,7 +79,7 @@ function contains(words: readonly string[], phrase: readonly string[]): boolean 
 }
 
 /** Overlapping or touching removals become one: the lower confidence, evidence joined with "; ". */
-function merge(rs: Removal[]): Removal[] {
+export function mergeRemovals(rs: Removal[]): Removal[] {
   const out: Removal[] = [];
   for (const r of [...rs].sort((a, b) => a.start_us - b.start_us)) {
     const prev = out.at(-1);
@@ -152,7 +152,7 @@ export function unscriptedRetakes(
       break;
     }
   }
-  return merge(out);
+  return mergeRemovals(out);
 }
 
 interface Attempt {
@@ -263,7 +263,7 @@ export function scriptedRetakes(
     });
   });
 
-  const merged = merge(removals);
+  const merged = mergeRemovals(removals);
   us.forEach((u, i) => {
     if (assigned[i] !== undefined) return;
     if (merged.some((r) => u.start_us >= r.start_us && u.end_us <= r.end_us)) return;
