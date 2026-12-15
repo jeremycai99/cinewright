@@ -1,6 +1,7 @@
 /** Shared types of `cinewright footage` (docs/plans/footage-clean-design.md). Times are integer µs. */
 
 export type FootageErrorCode =
+  | "unreadable"
   | "no_audio"
   | "no_speech"
   | "invalid_cutlist"
