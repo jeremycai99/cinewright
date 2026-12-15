@@ -164,7 +164,8 @@ interface Attempt {
 
 /**
  * Failed takes against a script. Each utterance goes to the line sharing the most words with it
- * (LCS / its length ≥ `take.open_similarity`), else it is unmatched. An utterance starts a new
+ * when most of its words are that line's (LCS / its length ≥ `take.open_similarity`) or it opens
+ * like that line (a false start trailing into an apology), else it is unmatched. An utterance starts a new
  * attempt when it opens like its line or follows another line; else it extends the attempt. Per
  * line the last complete attempt (coverage ≥ `take.complete_coverage`) is kept — the last attempt
  * when none is complete, with a note — and every other attempt is removed up to the next attempt at
@@ -192,10 +193,16 @@ export function scriptedRetakes(
         bestScore = score;
       }
     });
+    const line = best === undefined ? undefined : (ln[best] as string[]);
+    const n = line === undefined ? 0 : Math.min(s.take.open_words, u.norm.length, line.length);
+    const opens =
+      line !== undefined &&
+      n >= 2 &&
+      similarity(u.norm.slice(0, n), line.slice(0, n)) >= s.take.open_similarity;
     const ok =
       best !== undefined &&
       u.norm.length > 0 &&
-      bestScore / u.norm.length >= s.take.open_similarity;
+      (bestScore / u.norm.length >= s.take.open_similarity || opens);
     assigned.push(ok ? best : undefined);
     if (ok) lastLine = best as number;
   }

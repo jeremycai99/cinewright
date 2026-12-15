@@ -204,6 +204,21 @@ describe("scripted retakes", () => {
     ]);
   });
 
+  it("scripted: a false start that trails into an apology is an attempt", () => {
+    const words = speak([
+      ["Welcome to the footage cleaning test.", 1],
+      ["The main idea of this sorry let me start again", 1],
+      ["The main idea of this project is simple.", 1],
+      ["Thanks for watching.", 1],
+    ]);
+    const { removals, notes } = run(words);
+    expect([removals[0]?.start_us, removals[0]?.end_us]).toEqual([
+      firstWordAt(words, 6),
+      firstWordAt(words, 16),
+    ]);
+    expect(notes).toEqual([]);
+  });
+
   it("scripted: a line never attempted is a note", () => {
     const words = speak([
       ["Welcome to the footage cleaning test.", 1],
