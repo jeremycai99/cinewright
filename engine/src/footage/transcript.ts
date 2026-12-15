@@ -137,3 +137,10 @@ export async function transcribeAudio(
     rmSync(poolDir, { recursive: true, force: true });
   }
 }
+
+/** The words of the transcript cached in `workDir`, or none when there is no cache. */
+export function cachedWords(workDir: string): Word[] {
+  const path = join(workDir, "transcript.json");
+  if (!existsSync(path)) return [];
+  return toWords((JSON.parse(readFileSync(path, "utf8")) as Cached).result);
+}
