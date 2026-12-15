@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cinewright.dev/schema/engine/cutlist.schema.json",
+  "title": "Footage cut list",
+  "description": "What `cinewright footage clean` proposes to remove from a recording (docs/plans/footage-clean-design.md). Times are integer microseconds in the source timeline.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source", "settings_hash", "transcript", "removals", "notes"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "duration_us", "fps", "sample_rate"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "duration_us": { "type": "integer", "minimum": 1 },
+        "fps": { "type": "string", "pattern": "^[1-9][0-9]*/[1-9][0-9]*$" },
+        "sample_rate": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "settings_hash": { "type": "string", "minLength": 1 },
+    "transcript": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["plugin", "version", "model"],
+      "properties": {
+        "plugin": { "type": "string" },
+        "version": { "type": "string" },
+        "model": { "type": "string" }
+      }
+    },
+    "removals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "start_us",
+          "end_us",
+          "apply",
+          "confidence",
+          "check",
+          "evidence"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^r[1-9][0-9]*$" },
+          "kind": { "enum": ["silence", "retake"] },
+          "start_us": { "type": "integer", "minimum": 0 },
+          "end_us": { "type": "integer", "minimum": 0 },
+          "apply": { "type": "boolean" },
+          "confidence": { "enum": ["high", "medium"] },
+          "check": { "type": "boolean" },
+          "evidence": { "type": "string" }
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["at_us", "text", "check"],
+        "properties": {
+          "at_us": { "type": "integer", "minimum": 0 },
+          "text": { "type": "string" },
+          "check": { "const": true }
+        }
+      }
+    }
+  }
+}
