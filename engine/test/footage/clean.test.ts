@@ -168,6 +168,26 @@ describe("cleanFootage", () => {
     expect(rendered).toEqual([join(dir, "talk.clean.mp4")]);
   });
 
+  it("I7: --set reaches the render", async () => {
+    let fade = 0;
+    const o = options(speak([["Hello there.", 1]], 1), {
+      yes: true,
+      set: { "join.fade_ms": "20" },
+    });
+    const deps = o.deps ?? {};
+    await cleanFootage({
+      ...o,
+      deps: {
+        ...deps,
+        renderCut: async (r) => {
+          fade = r.s.join.fade_ms;
+          writeFileSync(r.out, "mp4");
+        },
+      },
+    });
+    expect(fade).toBe(20);
+  });
+
   it("no words is FootageError no_speech", async () => {
     await expect(cleanFootage(options([]))).rejects.toMatchObject({ code: "no_speech" });
   });

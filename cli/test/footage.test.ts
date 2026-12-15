@@ -103,7 +103,16 @@ describe("cinewright footage", () => {
   it("render passes out, force and preview", async () => {
     engine.renderFootage.mockResolvedValue("/work/talk.preview.mp4");
     const r = await run(
-      ["footage", "render", "talk.mp4", "--preview", "--force", "--json"],
+      [
+        "footage",
+        "render",
+        "talk.mp4",
+        "--preview",
+        "--force",
+        "--set",
+        "join.fade_ms=20",
+        "--json",
+      ],
       ENV,
       CWD,
     );
@@ -113,6 +122,7 @@ describe("cinewright footage", () => {
       preview: true,
       force: true,
       image: "render:test",
+      set: { "join.fade_ms": "20" },
     });
     expect(JSON.parse(r.stdout)).toEqual({ status: "ok", output: "/work/talk.preview.mp4" });
   });

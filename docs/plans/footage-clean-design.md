@@ -82,7 +82,8 @@ recording.mp4
 2. **Pad and snap edges.** Each region gets `pad.lead_ms` before and `pad.tail_ms` after. Each edge is then moved to the quietest 10 ms point within the pad, measured on the source audio. Transcript word edges are approximate; snapping to a quiet point is what prevents clipped consonants and clicks.
 3. **Tighten each gap.** Every gap between regions longer than `gap.max_ms` is shortened to `gap.keep_ms`, not removed outright, so speech keeps a natural rhythm. A cut shorter than `cut.min_ms` isn't worth making and is skipped.
 4. **Flag long gaps.** Gaps longer than `gap.review_ms` are still tightened, but marked `check` in the report. These are the likely deliberate pauses (a demo, a slide change).
-5. **Edges of the recording.** Leading and trailing silence (before the first word, after the last) is removed down to `pad.lead_ms` and `pad.tail_ms`.
+5. **Edges of the recording.** Leading and trailing silence (before the first word, after the last) is removed down to `pad.lead_ms` and `pad.tail_ms`. If it is longer than `gap.review_ms`, it is marked `check`.
+6. **Sound the transcript missed.** A silence removal holding at least `energy.min_sound_ms` (300 ms) of sound within `energy.speech_drop_db` (15 dB) of the median speech level is marked `check`. It is likely speech the transcript dropped.
 
 The energy scan is a 10 ms RMS on the source audio. It is new code in `engine/src/footage/energy.ts`; `critic-media`'s `scanPcm` finds runs rather than levels, so nothing is moved.
 
@@ -93,7 +94,7 @@ The transcript's speech regions are split further into **utterances**, at senten
 1. **Read the script.** One line of the script is one line to deliver; blank lines are ignored.
 2. **Match utterances to lines.** Each utterance, or a run of consecutive utterances, is matched to script lines with a word-level alignment. This is a sequence match over normalised words, which tolerates small paraphrases.
 3. **Collect attempts per line.** The attempts at a line are the utterances matched to it. An attempt is **complete** when it covers at least `take.complete_coverage` of the line's words.
-4. **Keep the last complete attempt.** For each line, keep the last complete attempt and remove every earlier attempt at it, complete or partial.
+4. **Keep the last complete attempt.** For each line, keep the last complete attempt and remove every earlier attempt at it, complete or partial. A partial attempt after the kept one is proposed as `medium` for review, because it may be an ad-lib.
 5. **No complete attempt.** If a line has none, keep the last attempt and flag it `check` ("line 7 never delivered in full").
 6. **Unmatched speech.** Speech that matches no script line (an aside, a cough, "okay, again") is removed if it lies between attempts at the same line. Otherwise it is kept and flagged.
 
@@ -107,8 +108,10 @@ The transcript's speech regions are split further into **utterances**, at senten
 
    | Level | When | What happens |
    |---|---|---|
-   | `high` | Similarity is at least `take.high_similarity`, or a restart phrase appears between A and B ("sorry", "let me start again", "again", "cut", "one more time"; the list is in settings) | Cut is applied |
-   | `medium` | Everything else above the threshold | Cut is proposed, but marked `check` and not applied unless `--yes` is given |
+   | `high` | A restart cue: A ends with a restart phrase of two or more words ("…sorry, let me start again"), or the speech between A and B is made only of restart phrases (the list is in settings). Or B repeats A exactly. Or A breaks off unfinished (no `.`, `?` or `!`) and agrees with B's start with similarity at least `take.high_similarity`. Never when more than two other utterances lie between them. | Cut is applied |
+   | `medium` | Everything else above the threshold, such as two finished sentences that start alike | Cut is proposed, but marked `check` and not applied unless `--yes` is given |
+
+   (Changed after the final review, 2026-12-14. A lone "again" or "cut", or a finished sentence that a longer one extends, had been cutting real content at `high`.)
 
 5. **Optional LLM judge.** `--judge` sends only the `medium` cases to the LLM plugin (`llm.generate`, `plugins/llm-anthropic`; `llm.estimate` gives the cost shown first) with the two utterances' text. It asks which one to keep, or whether the speaker said two different things. Answers are frozen in the working folder. It is off by default, because it costs money and needs the API key; the run prints its estimated cost first.
 

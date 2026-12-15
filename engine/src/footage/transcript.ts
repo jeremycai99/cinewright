@@ -33,6 +33,11 @@ export interface AudioTranscript {
   reused: boolean;
 }
 
+/** Transcription time limit: an hour, or three times the recording, whichever is longer. */
+export function sttTimeoutMs(durationUs: number): number {
+  return Math.max(3_600_000, Math.ceil((3 * durationUs) / 1000));
+}
+
 interface Cached {
   key: string;
   plugin: string;

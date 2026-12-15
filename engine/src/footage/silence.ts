@@ -79,7 +79,7 @@ export function silenceRemovals(
   const first = regions[0];
   const last = regions.at(-1);
   if (!first || !last) return out;
-  add(0, first.start_us, "leading silence", false);
+  add(0, first.start_us, "leading silence", first.start_us > s.gap.review_ms * MS);
   const half = Math.round((s.gap.keep_ms * MS) / 2);
   for (let i = 1; i < regions.length; i++) {
     const prev = regions[i - 1] as Region;
@@ -93,6 +93,51 @@ export function silenceRemovals(
       gap > s.gap.review_ms * MS,
     );
   }
-  add(last.end_us, durationUs, "trailing silence", false);
+  add(last.end_us, durationUs, "trailing silence", durationUs - last.end_us > s.gap.review_ms * MS);
   return out;
+}
+
+/**
+ * Silence removals that hold sound: a run of at least `energy.min_sound_ms` within
+ * `energy.speech_drop_db` of the median speech level, which is likely speech the transcript
+ * dropped. Such a removal is marked `check`; it is still applied.
+ */
+export function flagSound(
+  removals: readonly Removal[],
+  env: Float64Array,
+  words: readonly Word[],
+  s: FootageSettings,
+): Removal[] {
+  const windowUs = s.energy.window_ms * MS;
+  const levels: number[] = [];
+  for (const w of words)
+    for (
+      let i = Math.floor(w.start_us / windowUs);
+      i < Math.ceil(w.end_us / windowUs) && i < env.length;
+      i++
+    )
+      levels.push(env[i] as number);
+  if (levels.length === 0) return [...removals];
+  levels.sort((a, b) => a - b);
+  const floor = (levels[Math.floor(levels.length / 2)] as number) - s.energy.speech_drop_db;
+  const need = Math.ceil((s.energy.min_sound_ms * MS) / windowUs);
+  return removals.map((r) => {
+    if (r.kind !== "silence") return r;
+    let run = 0;
+    let longest = 0;
+    for (
+      let i = Math.ceil(r.start_us / windowUs);
+      (i + 1) * windowUs <= r.end_us && i < env.length;
+      i++
+    ) {
+      run = (env[i] as number) >= floor ? run + 1 : 0;
+      longest = Math.max(longest, run);
+    }
+    if (longest < need) return r;
+    return {
+      ...r,
+      check: true,
+      evidence: `${r.evidence}; sound inside (${longest * s.energy.window_ms} ms, possibly untranscribed speech)`,
+    };
+  });
 }

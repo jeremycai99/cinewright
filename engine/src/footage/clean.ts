@@ -7,7 +7,7 @@ import { extractAudio, probe } from "./media.js";
 import { renderCut } from "./render.js";
 import { formatReport } from "./report.js";
 import { footageSettings, settingsHash } from "./settings.js";
-import { silenceRemovals, speechRegions } from "./silence.js";
+import { flagSound, silenceRemovals, speechRegions } from "./silence.js";
 import {
   mergeRemovals,
   parseScript,
@@ -15,7 +15,7 @@ import {
   unscriptedRetakes,
   utterances,
 } from "./takes.js";
-import { cachedWords, transcribeAudio } from "./transcript.js";
+import { cachedWords, sttTimeoutMs, transcribeAudio } from "./transcript.js";
 import {
   type CutList,
   FootageError,
@@ -134,6 +134,7 @@ export async function cleanFootage(o: CleanOptions): Promise<CleanResult> {
   const t = await d.transcribeAudio(audio.stt, workDir, {
     stt: o.stt,
     language: o.language ?? "en",
+    callTimeoutMs: sttTimeoutMs(info.duration_us),
     ...(o.env === undefined ? {} : { env: o.env }),
     ...(o.provider === undefined ? {} : { provider: o.provider }),
   });
@@ -149,7 +150,12 @@ export async function cleanFootage(o: CleanOptions): Promise<CleanResult> {
   } else found = unscriptedRetakes(us, t.words, s);
   const retakes = snapRetakes(found, env, s);
   const removals = [
-    ...outside(silenceRemovals(regions, info.duration_us, s), retakes, s),
+    ...flagSound(
+      outside(silenceRemovals(regions, info.duration_us, s), retakes, s),
+      env,
+      t.words,
+      s,
+    ),
     ...retakes,
   ].map((r) => (o.yes ? { ...r, apply: true } : r));
   if (info.vfr)
@@ -184,6 +190,7 @@ export async function cleanFootage(o: CleanOptions): Promise<CleanResult> {
   if (o.yes) {
     result.output = await renderFootage({
       video: o.video,
+      ...(o.set === undefined ? {} : { set: o.set }),
       workDir,
       image: o.image,
       ...(o.out === undefined ? {} : { out: o.out }),

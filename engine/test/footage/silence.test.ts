@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { quietestPoint, rmsEnvelope } from "../../src/footage/energy.js";
 import { footageSettings } from "../../src/footage/settings.js";
-import { silenceRemovals, speechRegions } from "../../src/footage/silence.js";
+import { flagSound, silenceRemovals, speechRegions } from "../../src/footage/silence.js";
 import { FootageError, type Region, type Word } from "../../src/footage/types.js";
 
 const S = footageSettings();
@@ -78,6 +78,38 @@ describe("silence removals", () => {
       [0, 2 * SEC, "leading silence"],
       [3 * SEC, 6 * SEC, "trailing silence"],
     ]);
+  });
+});
+
+describe("review flags", () => {
+  const regions = (...pairs: [number, number][]): Region[] =>
+    pairs.map(([a, b]) => ({ start_us: a * SEC, end_us: b * SEC }));
+
+  it("I5: long leading or trailing silence is check", () => {
+    const rs = silenceRemovals(regions([8, 9]), 20 * SEC, S);
+    expect(rs.map((r) => [r.evidence, r.check])).toEqual([
+      ["leading silence", true],
+      ["trailing silence", true],
+    ]);
+  });
+
+  it("I6: sound inside a silence removal is check", () => {
+    const env = flat(10 * SEC);
+    const words = [word("hello", 1, 1.5), word("again", 6, 6.5)];
+    for (const w of words) for (let i = w.start_us / W; i < w.end_us / W; i++) env[i] = -20;
+    for (let i = (3 * SEC) / W; i < (3.4 * SEC) / W; i++) env[i] = -25; // 400 ms of untranscribed sound
+    const [r] = flagSound(silenceRemovals(regions([0, 2], [5.5, 7]), 10 * SEC, S), env, words, S);
+    expect(r).toMatchObject({ check: true });
+    expect(r?.evidence).toContain("sound inside");
+  });
+
+  it("I6: a short click inside a silence removal is not flagged", () => {
+    const env = flat(10 * SEC);
+    const words = [word("hello", 1, 1.5), word("again", 6, 6.5)];
+    for (const w of words) for (let i = w.start_us / W; i < w.end_us / W; i++) env[i] = -20;
+    for (let i = (3 * SEC) / W; i < (3.1 * SEC) / W; i++) env[i] = -25; // 100 ms
+    const [r] = flagSound(silenceRemovals(regions([0, 2], [5.5, 7]), 10 * SEC, S), env, words, S);
+    expect(r?.check).toBe(false);
   });
 });
 

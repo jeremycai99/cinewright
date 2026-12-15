@@ -15,7 +15,7 @@ import { type Io, printJson } from "../io.js";
 import { pluginPath } from "./narrate.js";
 
 export const FOOTAGE_USAGE =
-  "usage: cinewright footage clean <video> [--script <file>] [--work <dir>] [--language en] [--set <key=value>]... [--preview] [--yes] [--out <file>] [--force] [--image <ref>] [--plugins <dir>]... [--provider <id>] [--json]\n       cinewright footage set <id> keep|cut [--work <dir>] [--json]\n       cinewright footage render <video> [--work <dir>] [--out <file>] [--force] [--preview] [--image <ref>] [--json]";
+  "usage: cinewright footage clean <video> [--script <file>] [--work <dir>] [--language en] [--set <key=value>]... [--preview] [--yes] [--out <file>] [--force] [--image <ref>] [--plugins <dir>]... [--provider <id>] [--json]\n       cinewright footage set <id> keep|cut [--work <dir>] [--json]\n       cinewright footage render <video> [--work <dir>] [--out <file>] [--force] [--preview] [--set <key=value>]... [--image <ref>] [--json]";
 
 const EXIT_OF: Record<FootageError["code"], number> = {
   unreadable: EXIT.invalid,
@@ -115,6 +115,7 @@ export async function footage(argv: string[], io: Io): Promise<number> {
         ...opt("out", at(values.out)),
         ...opt("force", values.force),
         ...opt("preview", values.preview),
+        ...opt("set", values.set ? settings(values.set) : undefined),
       });
       if (values.json) printJson(io, { status: "ok", output });
       else io.stdout(`rendered: ${output}\n`);

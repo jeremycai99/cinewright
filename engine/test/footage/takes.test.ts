@@ -94,6 +94,70 @@ describe("unscripted retakes", () => {
     expect(rs[0]).toMatchObject({ confidence: "medium", apply: false, check: true });
   });
 
+  it("C1: a lone restart word ending a sentence is not a restart cue", () => {
+    const rs = run(
+      speak([
+        ["Run the tests again.", 1],
+        ["Run the tests with coverage.", 1],
+      ]),
+    );
+    expect(rs[0]).toMatchObject({ confidence: "medium", apply: false, check: true });
+  });
+
+  it("C1: a restart word inside real speech between is not a restart cue", () => {
+    const rs = run(
+      speak([
+        ["Click the save button.", 1],
+        ["Then cut the clip.", 1],
+        ["Click the share button now.", 1],
+      ]),
+    );
+    expect(rs.length).toBeGreaterThan(0);
+    for (const r of rs) expect(r).toMatchObject({ confidence: "medium", apply: false });
+  });
+
+  it("C1: a finished sentence that a longer one extends is medium", () => {
+    const rs = run(
+      speak([
+        ["Why does this matter?", 1],
+        ["Why does this matter for you?", 1],
+      ]),
+    );
+    expect(rs[0]).toMatchObject({ confidence: "medium", apply: false });
+  });
+
+  it("C1: two finished sentences one word apart are medium", () => {
+    const rs = run(
+      speak([
+        ["Copy the first file into the project folder now please.", 1],
+        ["Copy the second file into the project folder now please.", 1],
+      ]),
+    );
+    expect(rs[0]).toMatchObject({ confidence: "medium", apply: false });
+  });
+
+  it("C1: an exact repeat of a finished sentence is high", () => {
+    const rs = run(
+      speak([
+        ["The main idea is simple.", 1],
+        ["The main idea is simple.", 1],
+      ]),
+    );
+    expect(rs[0]).toMatchObject({ confidence: "high", apply: true });
+  });
+
+  it("C1: a standalone apology between a finished flub and its retake is high", () => {
+    const words = speak([
+      ["The main idea of this.", 1],
+      ["Sorry, let me start again.", 1],
+      ["The main idea of this project is simple.", 1],
+    ]);
+    const rs = run(words);
+    expect(rs).toHaveLength(1);
+    expect(rs[0]).toMatchObject({ confidence: "high", apply: true });
+    expect([rs[0]?.start_us, rs[0]?.end_us]).toEqual([0, firstWordAt(words, 10)]);
+  });
+
   it("two unrelated sentences give no removal", () => {
     expect(
       run(
@@ -229,7 +293,7 @@ describe("scripted retakes", () => {
     ]);
   });
 
-  it("scripted: an abandoned attempt after the complete one is removed", () => {
+  it("I4: scripted: an attempt after the kept complete one is medium, for review", () => {
     const words = speak([
       ["Welcome to the footage cleaning test.", 1],
       ["The main idea of this project is simple.", 1],
@@ -242,5 +306,6 @@ describe("scripted retakes", () => {
       firstWordAt(words, 16),
     ]);
     expect(notes).toEqual([]);
+    expect(removals[0]).toMatchObject({ confidence: "medium", apply: false, check: true });
   });
 });

@@ -42,7 +42,7 @@ cinewright storyboard apply --file <storyboard.json> [--project <dir>] [--json]
 cinewright doctor [--image <ref>] [--plugins <dir>]... [--json]
 cinewright footage clean <video> [--script <file>] [--work <dir>] [--language en] [--set <key=value>]... [--preview] [--yes] [--out <file>] [--force] [--image <ref>] [--plugins <dir>]... [--provider <id>] [--json]
 cinewright footage set <id> keep|cut [--work <dir>] [--json]
-cinewright footage render <video> [--work <dir>] [--out <file>] [--force] [--preview] [--image <ref>] [--json]
+cinewright footage render <video> [--work <dir>] [--out <file>] [--force] [--preview] [--set <key=value>]... [--image <ref>] [--json]
 ```
 
 `doctor` (M8.5) checks this machine: Docker reachable, the render and audio images present at the digests locked in `container/image.lock.json` and `container/audio/image.lock.json` (or `--image`, `CINEWRIGHT_IMAGE` and `CINEWRIGHT_AUDIO_IMAGE`), the Node version against `.node-version`, Python, each installed plugin's secrets by name (never their values), and the CAS remote in `CINEWRIGHT_CAS_REMOTE`. It exits 0 when a keyless Manual render can work and 3 otherwise; each failing check names what is missing and how to fix it. Missing keys and an unreachable remote are reported as warnings: only agents and tier A fixtures need them. `docs/SETUP.md` is the setup guide.

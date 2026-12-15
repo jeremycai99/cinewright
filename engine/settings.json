@@ -50,7 +50,9 @@
       "fade_ms": 8
     },
     "energy": {
-      "window_ms": 10
+      "window_ms": 10,
+      "speech_drop_db": 15,
+      "min_sound_ms": 300
     },
     "take": {
       "utterance_gap_ms": 700,
