@@ -31,5 +31,58 @@
     "warning_attempts_per_owner": 1,
     "rounds_per_shot": 3,
     "qa_rounds": 3
+  },
+  "footage": {
+    "gap": {
+      "split_ms": 350,
+      "max_ms": 500,
+      "keep_ms": 250,
+      "review_ms": 5000
+    },
+    "pad": {
+      "lead_ms": 100,
+      "tail_ms": 200
+    },
+    "cut": {
+      "min_ms": 300
+    },
+    "join": {
+      "fade_ms": 8
+    },
+    "energy": {
+      "window_ms": 10
+    },
+    "take": {
+      "utterance_gap_ms": 700,
+      "open_words": 4,
+      "open_similarity": 0.75,
+      "high_similarity": 0.9,
+      "window_ms": 60000,
+      "complete_coverage": 0.9,
+      "restart_phrases": [
+        "sorry",
+        "let me start again",
+        "let me start over",
+        "start again",
+        "let me redo that",
+        "one more time",
+        "again",
+        "cut"
+      ]
+    },
+    "encode": {
+      "codec": "libx264",
+      "preset": "medium",
+      "crf": 18,
+      "pix_fmt": "yuv420p",
+      "threads": 1,
+      "audio_codec": "aac",
+      "audio_bitrate_kbps": 192
+    },
+    "preview": {
+      "height": 540,
+      "preset": "veryfast",
+      "crf": 28
+    }
   }
 }

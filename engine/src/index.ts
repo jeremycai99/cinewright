@@ -216,6 +216,7 @@ export {
   doctor,
   systemProbes,
 } from "./doctor.js";
+export * from "./footage/index.js";
 export {
   type Storyboard,
   type StoryboardResult,
