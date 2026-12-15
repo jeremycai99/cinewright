@@ -2,6 +2,7 @@ export { keptRanges, readCutList, setRemoval, validateCutList, writeCutList } fr
 export { quietestPoint, rmsEnvelope } from "./energy.js";
 export { extractAudio, probe, renderTool, sha256File } from "./media.js";
 export { normWords } from "./normalize.js";
+export { ffmpegArgs, renderCut, type Segment, segments } from "./render.js";
 export { footageSettings, settingsHash } from "./settings.js";
 export { silenceRemovals, speechRegions } from "./silence.js";
 export {

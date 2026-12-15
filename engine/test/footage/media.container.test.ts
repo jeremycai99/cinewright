@@ -1,39 +1,14 @@
-import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { extractAudio, probe } from "../../src/footage/media.js";
 import { FootageError } from "../../src/footage/types.js";
+import { makeClip } from "./clips.js";
 
 // Needs Docker and the render image: CINEWRIGHT_CONTAINER_TESTS=1, CINEWRIGHT_IMAGE.
 const run = process.env.CINEWRIGHT_CONTAINER_TESTS === "1";
 const IMAGE = process.env.CINEWRIGHT_IMAGE ?? "cinewright-render:dev";
-
-/** Make a test clip with FFmpeg in the render image: 5 s of testsrc2, with or without a 1 kHz tone. */
-export function makeClip(dir: string, name: string, audio: boolean, seconds = 5): string {
-  execFileSync("docker", [
-    ...["run", "--rm", "--network", "none", "--platform", "linux/amd64"],
-    ...["--mount", `type=bind,source=${dir},target=/out`, "--entrypoint", "ffmpeg", IMAGE],
-    ...[
-      "-nostdin",
-      "-v",
-      "error",
-      "-y",
-      "-f",
-      "lavfi",
-      "-i",
-      `testsrc2=size=320x240:rate=30:duration=${seconds}`,
-    ],
-    ...(audio
-      ? ["-f", "lavfi", "-i", `sine=frequency=1000:sample_rate=48000:duration=${seconds}`]
-      : []),
-    ...["-c:v", "libx264", "-pix_fmt", "yuv420p"],
-    ...(audio ? ["-c:a", "aac", "-ac", "2"] : []),
-    `/out/${name}`,
-  ]);
-  return join(dir, name);
-}
 
 describe.skipIf(!run)("footage media in the render image", () => {
   let dir = "";
